@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "A hálózat CO₂-je",
     "Czujniki z energy_page.co2": "Érzékelők az energy_page.co2-ből",
     "Pokaż CO₂ sieci": "A hálózat CO₂-jének mutatása",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "A mai alacsony kibocsátású energia aránya és a hálózat jelenlegi CO₂-intenzitása az Energia lapon. Más érzékelőket és határokat YAML-ben adhatsz meg: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "A mai alacsony kibocsátású energia aránya és a hálózat jelenlegi CO₂-intenzitása az Energia lapon. Más érzékelőket és határokat YAML-ben adhatsz meg: energy_page.co2.",
+    "Niskoemisyjna": "Alacsony kibocsátás"
   },
   "demo": {
     "Sufit": "Mennyezeti lámpa",

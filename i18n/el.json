@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "CO₂ δικτύου",
     "Czujniki z energy_page.co2": "Αισθητήρες από energy_page.co2",
     "Pokaż CO₂ sieci": "Εμφάνιση CO₂ δικτύου",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Το μερίδιο ενέργειας χαμηλού άνθρακα σήμερα και η ένταση CO₂ του δικτύου τώρα, στην καρτέλα Ενέργεια. Άλλους αισθητήρες και όρια ορίζεις σε YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Το μερίδιο ενέργειας χαμηλού άνθρακα σήμερα και η ένταση CO₂ του δικτύου τώρα, στην καρτέλα Ενέργεια. Άλλους αισθητήρες και όρια ορίζεις σε YAML: energy_page.co2.",
+    "Niskoemisyjna": "Χαμηλού άνθρακα"
   },
   "demo": {
     "Sufit": "Φωτιστικό οροφής",

@@ -1571,7 +1571,8 @@
     "CO₂ sieci": "Elnätets CO₂",
     "Czujniki z energy_page.co2": "Sensorer från energy_page.co2",
     "Pokaż CO₂ sieci": "Visa elnätets CO₂",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Andelen fossilsnål energi i dag och elnätets CO₂-intensitet just nu, på fliken Energi. Andra sensorer och gränser anger du i YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Andelen fossilsnål energi i dag och elnätets CO₂-intensitet just nu, på fliken Energi. Andra sensorer och gränser anger du i YAML: energy_page.co2.",
+    "Niskoemisyjna": "Fossilsnål"
   },
   "countries": {
     "Australia": "Australien",

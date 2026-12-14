@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "Elnettets CO₂",
     "Czujniki z energy_page.co2": "Sensorer fra energy_page.co2",
     "Pokaż CO₂ sieci": "Vis elnettets CO₂",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Andelen lavemissionsenergi i dag og elnettets CO₂-intensitet lige nu, på fanen Energi. Andre sensorer og grænser angiver du i YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Andelen lavemissionsenergi i dag og elnettets CO₂-intensitet lige nu, på fanen Energi. Andre sensorer og grænser angiver du i YAML: energy_page.co2.",
+    "Niskoemisyjna": "Lavemission"
   },
   "demo": {
     "Sufit": "Loftlys",

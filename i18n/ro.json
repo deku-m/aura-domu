@@ -1607,7 +1607,8 @@
     "CO₂ sieci": "CO₂ al rețelei",
     "Czujniki z energy_page.co2": "Senzori din energy_page.co2",
     "Pokaż CO₂ sieci": "Arată CO₂ al rețelei",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Ponderea energiei cu emisii reduse de azi și intensitatea CO₂ a rețelei acum, în fila Energie. Alți senzori și praguri se setează în YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Ponderea energiei cu emisii reduse de azi și intensitatea CO₂ a rețelei acum, în fila Energie. Alți senzori și praguri se setează în YAML: energy_page.co2.",
+    "Niskoemisyjna": "Emisii reduse"
   },
   "demo": {
     "Sufit": "Plafonieră",

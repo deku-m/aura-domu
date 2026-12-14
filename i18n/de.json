@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "CO₂ des Netzes",
     "Czujniki z energy_page.co2": "Sensoren aus energy_page.co2",
     "Pokaż CO₂ sieci": "CO₂ des Netzes anzeigen",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Der Anteil CO₂-armer Energie heute und die CO₂-Intensität des Netzes jetzt, auf dem Tab Energie. Andere Sensoren und Schwellen legst du in YAML fest: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Der Anteil CO₂-armer Energie heute und die CO₂-Intensität des Netzes jetzt, auf dem Tab Energie. Andere Sensoren und Schwellen legst du in YAML fest: energy_page.co2.",
+    "Niskoemisyjna": "CO₂-arm"
   },
   "demo": {
     "Sufit": "Deckenlicht",

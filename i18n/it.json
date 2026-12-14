@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "CO₂ della rete",
     "Czujniki z energy_page.co2": "Sensori da energy_page.co2",
     "Pokaż CO₂ sieci": "Mostra la CO₂ della rete",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "La quota di energia a basse emissioni di oggi e l’intensità di CO₂ della rete in questo momento, nella scheda Energia. Altri sensori e soglie si impostano in YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "La quota di energia a basse emissioni di oggi e l’intensità di CO₂ della rete in questo momento, nella scheda Energia. Altri sensori e soglie si impostano in YAML: energy_page.co2.",
+    "Niskoemisyjna": "Basse emissioni"
   },
   "demo": {
     "Sufit": "Plafoniera",

@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "CO₂ de la red",
     "Czujniki z energy_page.co2": "Sensores de energy_page.co2",
     "Pokaż CO₂ sieci": "Mostrar el CO₂ de la red",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "La parte de energía baja en carbono de hoy y la intensidad de CO₂ de la red ahora mismo, en la pestaña Energía. Otros sensores y umbrales se indican en YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "La parte de energía baja en carbono de hoy y la intensidad de CO₂ de la red ahora mismo, en la pestaña Energía. Otros sensores y umbrales se indican en YAML: energy_page.co2.",
+    "Niskoemisyjna": "Baja en carbono"
   },
   "demo": {
     "Sufit": "Luz del techo",

@@ -1593,7 +1593,7 @@ const EN = {
   'Pusta zakładka z własną nazwą i ikoną. Kafelki dodasz kołem zębatym na tej zakładce. Zapis: Twoje konto HA. Najwyżej {n}.':'An empty tab with your own name and icon. Add tiles with the gear button on that tab. Saved in your HA account. Up to {n}.',
   // #126: CO2 sieci (Electricity Maps)
   'niska emisja':'low carbon','średnia emisja':'medium carbon','wysoka emisja':'high carbon','paliw kopalnych':'fossil fuels','{n}% energii niskoemisyjnej dziś':'{n}% low-carbon energy today',
-  'Niskoemisyjna dziś':'Low-carbon today','Z paliw kopalnych dziś':'From fossil fuels today','Sieć teraz':'Grid now','Paliwa kopalne w sieci':'Fossil fuels on the grid',
+  'Niskoemisyjna dziś':'Low-carbon today','Niskoemisyjna':'Low-carbon','Z paliw kopalnych dziś':'From fossil fuels today','Sieć teraz':'Grid now','Paliwa kopalne w sieci':'Fossil fuels on the grid',
   'Niskoemisyjna energia dziś':'Low-carbon energy today','Emisja CO₂ sieci':'Grid CO₂ intensity','Dane: Electricity Maps':'Data: Electricity Maps','CO₂ sieci':'Grid CO₂',
   'Czujniki z energy_page.co2':'Sensors from energy_page.co2','Pokaż CO₂ sieci':'Show grid CO₂',
   'Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.':'Today’s low-carbon share and the grid’s CO₂ intensity right now, on the Energy tab. Set other sensors and thresholds in YAML: energy_page.co2.',
@@ -9600,9 +9600,9 @@ class AuraDomu extends HTMLElement {
     const src = now.src;
     const hasEv = now.ev !== undefined;
     if (!src.solar.length && !src.battery.length && !hasEv) return null;
-    const C = {grid:'var(--accent)',solar:'var(--warn)',battery:'var(--good)',home:'var(--hot)',ev:'var(--accent)'};
-    const pos = {grid:[52,118],home:[288,118],solar:[170,34],battery:[170,202],ev:[288,206]}, hub = [170,118];
-    const seg = {grid:`M74 118H162`,home:`M178 118H266`,solar:`M170 56V110`,battery:`M170 180V126`,ev:`M288 140V184`};
+    const C = {grid:'var(--accent)',solar:'var(--warn)',battery:'var(--good)',home:'var(--hot)',ev:'var(--accent)',lowc:'var(--good)'};
+    const pos = {grid:[52,118],home:[288,118],solar:[170,34],battery:[170,202],ev:[288,206],lowc:[52,34]}, hub = [170,118];
+    const seg = {grid:`M74 118H162`,home:`M178 118H266`,solar:`M170 56V110`,battery:`M170 180V126`,ev:`M288 140V184`,lowc:`M52 56V96`};
     const tempo = w => Math.round(Math.max(.8,Math.min(5,6 - Math.log10(Math.max(1,Math.abs(w))) * 1.2)) * 4) / 4;
     // kierunek względem ścieżki: +1 = jak narysowana (do środka / do domu), −1 = odwrotnie, 0 = brak przepływu, null = brak odczytu
     const flows = {home:now.home};
@@ -9610,28 +9610,32 @@ class AuraDomu extends HTMLElement {
     if (src.solar.length) flows.solar = now.solar;
     if (src.battery.length) flows.battery = now.battery;
     if (hasEv) flows.ev = now.ev;
-    // #126: pobór z sieci w kolorze emisji CO2 sieci (zielony / bursztynowy / czerwony); `energy_page.co2.flow: false` wyłącza
+    // #126: węzeł „Niskoemisyjna” nad siecią, jak w panelu Energia HA: niekopalna część sieci teraz (100% − paliwa kopalne),
+    // kropki płyną do sieci z mocą poboru × ten udział. `energy_page.co2.flow: false` wyłącza węzeł
     const co2 = this.co2Now(), ecfg = this.config?.energy_page || this.config?.energy || {};
-    const gridTint = co2?.level && !(isObj(ecfg.co2) && ecfg.co2.flow === false) ? this.co2Level(co2.level)[0] : null;
+    const lowShare = src.grid.length && co2?.f != null && !(isObj(ecfg.co2) && ecfg.co2.flow === false) ? Math.max(0,Math.min(100,100 - co2.f)) : null;
+    if (lowShare != null) flows.lowc = now.grid == null ? null : Math.max(0,now.grid) * lowShare / 100;
     const line = key => {
       const w = flows[key], dir = w == null ? null : Math.abs(w) < 5 ? 0 : w > 0 ? 1 : -1;
       if (!dir) return `<path class="ln${dir === null ? ' off' : ''}" d="${seg[key]}"/>`;
-      const d = tempo(w), pts = dir > 0 ? '0;1' : '1;0', col = key === 'grid' && dir > 0 && gridTint ? gridTint : C[key];
+      const d = tempo(w), pts = dir > 0 ? '0;1' : '1;0', col = C[key];
       const dots = [0,1,2].map(i=>`<circle r="3.3" fill="${col}"><animateMotion dur="${d}s" begin="${(-i * d / 3).toFixed(2)}s" repeatCount="indefinite" keyPoints="${pts}" keyTimes="0;1" calcMode="linear" path="${seg[key]}"/></circle>`).join('');
       return `<path class="ln" d="${seg[key]}" style="stroke:${col};stroke-opacity:.35"/>${dots}`;
     };
-    const glyph = {grid:'pylon',home:'home',solar:'sun',battery:'battery',ev:'car'};
+    const glyph = {grid:'pylon',home:'home',solar:'sun',battery:'battery',ev:'car',lowc:'leaf'};
     const node = key => { const [x,y] = pos[key]; return `<circle class="nd" cx="${x}" cy="${y}" r="21"/><g transform="translate(${x - 10.8} ${y - 10.8}) scale(.9)" style="color:${C[key]}"><path class="ic" d="${glyphs[glyph[key]]}"/></g>`; };
     const keys = Object.keys(flows);
-    const labelAt = {grid:[52,156],home:hasEv ? [288,74] : [288,156],solar:[226,30],battery:hasEv ? [170,238] : [226,198],ev:[288,244]};
-    const html = `<svg class="flow-svg" viewBox="0 0 340 ${hasEv ? 266 : 236}" role="img" aria-label="">${keys.map(line).join('')}<circle cx="${hub[0]}" cy="${hub[1]}" r="4" fill="currentColor" fill-opacity=".3"/>${keys.map(node).join('')}
+    const labelAt = {grid:[52,156],home:hasEv ? [288,74] : [288,156],solar:[226,30],battery:hasEv ? [170,238] : [226,198],ev:[288,244],lowc:[52,-12]};
+    const top = lowShare != null ? -28 : 0;
+    const html = `<svg class="flow-svg" viewBox="0 ${top} 340 ${(hasEv ? 266 : 236) - top}" role="img" aria-label="">${keys.map(line).join('')}<circle cx="${hub[0]}" cy="${hub[1]}" r="4" fill="currentColor" fill-opacity=".3"/>${keys.map(node).join('')}
       ${keys.map(k=>{ const [x,y] = labelAt[k]; return `<text class="lb" x="${x}" y="${y}" data-k="${k}"></text><text class="sub" x="${x}" y="${y + 14}" data-k="${k}-s"></text>`; }).join('')}</svg>`;
-    const name = {grid:'Sieć',home:'Dom',solar:'Fotowoltaika',battery:'Magazyn energii',ev:'Samochód'};
+    const name = {grid:'Sieć',home:'Dom',solar:'Fotowoltaika',battery:'Magazyn energii',ev:'Samochód',lowc:'Niskoemisyjna'};
     const sub = {grid:now.grid == null || Math.abs(now.grid) < 5 ? T('Sieć') : T(now.grid > 0 ? 'pobór z sieci' : 'oddawanie do sieci'),home:T('Dom'),solar:T('Fotowoltaika'),
       battery:now.soc != null ? `${format(now.soc)}% · ${T(now.battery == null || Math.abs(now.battery) < 5 ? 'Magazyn energii' : now.battery > 0 ? 'rozładowanie' : 'ładowanie')}` : T('Magazyn energii'),
-      ev:(()=>{ const e = (now.evs || []).find(x=>x.soc != null); return e ? `${format(e.soc)}% · ${T(e.charging ? 'ładuje' : 'Samochód')}` : T('Samochód'); })()};
+      ev:(()=>{ const e = (now.evs || []).find(x=>x.soc != null); return e ? `${format(e.soc)}% · ${T(e.charging ? 'ładuje' : 'Samochód')}` : T('Samochód'); })(),lowc:T('Niskoemisyjna')};
     const labels = {};
     for (const k of keys) { labels[k] = fmtW(flows[k] == null ? null : Math.abs(flows[k])); labels[`${k}-s`] = sub[k]; }
+    if (lowShare != null) labels.lowc = `${format(Math.round(lowShare))}%`;
     labels.aria = keys.map(k=>`${T(name[k])} ${labels[k]}${labels[`${k}-s`] !== T(name[k]) ? ` (${labels[`${k}-s`]})` : ''}`).join(', ');
     return {html,labels};
   }

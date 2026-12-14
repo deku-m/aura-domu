@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "CO₂ ของโครงข่าย",
     "Czujniki z energy_page.co2": "เซนเซอร์จาก energy_page.co2",
     "Pokaż CO₂ sieci": "แสดง CO₂ ของโครงข่าย",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "สัดส่วนพลังงานคาร์บอนต่ำวันนี้และความเข้ม CO₂ ของโครงข่ายตอนนี้ ในแท็บพลังงาน ตั้งเซนเซอร์และเกณฑ์อื่นได้ใน YAML: energy_page.co2"
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "สัดส่วนพลังงานคาร์บอนต่ำวันนี้และความเข้ม CO₂ ของโครงข่ายตอนนี้ ในแท็บพลังงาน ตั้งเซนเซอร์และเกณฑ์อื่นได้ใน YAML: energy_page.co2",
+    "Niskoemisyjna": "คาร์บอนต่ำ"
   },
   "demo": {
     "Sufit": "ไฟเพดาน",

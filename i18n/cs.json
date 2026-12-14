@@ -1610,7 +1610,8 @@
     "CO₂ sieci": "CO₂ sítě",
     "Czujniki z energy_page.co2": "Senzory z energy_page.co2",
     "Pokaż CO₂ sieci": "Zobrazit CO₂ sítě",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Podíl nízkoemisní energie dnes a emise CO₂ sítě právě teď, na kartě Energie. Jiné senzory a prahy nastavíte v YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Podíl nízkoemisní energie dnes a emise CO₂ sítě právě teď, na kartě Energie. Jiné senzory a prahy nastavíte v YAML: energy_page.co2.",
+    "Niskoemisyjna": "Nízkoemisní"
   },
   "demo": {
     "Sufit": "Stropní světlo",

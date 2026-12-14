@@ -1606,7 +1606,8 @@
     "CO₂ sieci": "CO₂ van het net",
     "Czujniki z energy_page.co2": "Sensoren uit energy_page.co2",
     "Pokaż CO₂ sieci": "CO₂ van het net tonen",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Het aandeel koolstofarme energie vandaag en de CO₂-intensiteit van het net nu, op het tabblad Energie. Andere sensoren en drempels stel je in YAML in: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Het aandeel koolstofarme energie vandaag en de CO₂-intensiteit van het net nu, op het tabblad Energie. Andere sensoren en drempels stel je in YAML in: energy_page.co2.",
+    "Niskoemisyjna": "Koolstofarm"
   },
   "demo": {
     "Sufit": "Plafondlamp",

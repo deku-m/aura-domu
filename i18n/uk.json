@@ -1610,7 +1610,8 @@
     "CO₂ sieci": "CO₂ мережі",
     "Czujniki z energy_page.co2": "Датчики з energy_page.co2",
     "Pokaż CO₂ sieci": "Показувати CO₂ мережі",
-    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Частка низьковуглецевої енергії сьогодні та вуглецева інтенсивність мережі зараз, на вкладці «Енергія». Інші датчики й пороги задаються в YAML: energy_page.co2."
+    "Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.": "Частка низьковуглецевої енергії сьогодні та вуглецева інтенсивність мережі зараз, на вкладці «Енергія». Інші датчики й пороги задаються в YAML: energy_page.co2.",
+    "Niskoemisyjna": "Низьковуглецева"
   },
   "demo": {
     "Sufit": "Стельове світло",

@@ -101,13 +101,22 @@ test('#126: without the fossil sensor only the grid intensity shows, and no WebS
   assert.match(r.html['#energy-hero-copy'], /data-level="low"/);
 });
 
-test('#126: the importing grid line in the flow takes the CO2 colour; flow:false keeps the normal colour', () => {
+test('#126: a Low-carbon node sits above the grid in the flow, like the HA Energy dashboard; flow:false hides it', () => {
   const sources = [{type:'grid', flow_from:[{stat_energy_from:'sensor.t1'}], flow_to:[], power_config:{stat_rate:'sensor.grid_power'}}, {type:'solar', stat_energy_from:'sensor.pv', power_config:{stat_rate:'sensor.pv_power'}}];
   const entities = [intensity(500), fossil(70), {id:'sensor.grid_power', state:'800', attrs:{unit_of_measurement:'W', device_class:'power'}}, {id:'sensor.pv_power', state:'300', attrs:{unit_of_measurement:'W', device_class:'power'}}];
-  const tinted = render(card({entities, sources, day:{}}).c).flow;
-  assert.match(tinted, /stroke:var\(--bad\)/);
-  const off = render(card({entities, sources, day:{}, energyPage:{co2:{flow:false}}}).c).flow;
-  assert.doesNotMatch(off, /var\(--bad\)/);
+  const c = card({entities, sources, day:{}}).c;
+  const d = c.energyDiagram(c.energyNow());
+  assert.match(d.html, /data-k="lowc"/);
+  assert.match(d.html, /path="M52 56V96"/, 'dots flow from the leaf into the grid while importing');
+  assert.match(d.html, /viewBox="0 -28 340 264"/);
+  assert.equal(d.labels.lowc, '30%');
+  assert.equal(d.labels['lowc-s'], 'Low-carbon');
+  assert.match(d.labels.aria, /Low-carbon 30%/);
+  assert.doesNotMatch(d.html, /var\(--bad\)/, 'the grid line keeps its own colour');
+  const off = card({entities, sources, day:{}, energyPage:{co2:{flow:false}}}).c;
+  assert.doesNotMatch(off.energyDiagram(off.energyNow()).html, /data-k="lowc"/);
+  const exporting = card({entities:[...entities.slice(0,2), {id:'sensor.grid_power', state:'-500', attrs:{unit_of_measurement:'W', device_class:'power'}}, entities[3]], sources, day:{}}).c;
+  assert.doesNotMatch(exporting.energyDiagram(exporting.energyNow()).html, /path="M52 56V96"/, 'no dots while exporting');
 });
 
 test('#126: switched off in Settings or with energy_page.co2: false', () => {
