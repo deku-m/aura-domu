@@ -341,7 +341,7 @@ const notice = {
   message: lang === 'en' ? 'We found a Zigbee **window sensor**. [Set it up](/config/integrations).'
     : `${L('Wykryto czujnik okna Zigbee.', 'Zigbee window sensor detected.')} [${L('Skonfiguruj', 'Set it up')}](/config/integrations).`,
 };
-return {S, config, hourly, daily, cal, notice, garden: L('Ogród i taras', 'Garden and patio')};
+return {S, config, hourly, daily, cal, notice, garden: L('Ogród i taras', 'Garden and patio'), parcelsTab: L('Paczki', 'Parcels')};
 }
 
 const el = document.createElement('aura-domu');
@@ -350,9 +350,19 @@ const update = changes => { const states = {...hass.states}; for (const [id, pat
 const ids = v => (Array.isArray(v) ? v : [v]).filter(Boolean);
 // own tab (#79, demo: ?own_tab): a tab created in Settings and filled with Customise
 const chipPrefs = {v: 1, ui: {tab_tiles: {home: {add: ['sensor.odjazd']}}}, entities: {'sensor.odjazd': {chips: [{e: 'sensor.opoznienie', zero: true, warn: true}, {e: 'sensor.peron'}]}}};
+// ?parcels (#110): a custom tab "Parcels" with the parcel tiles, the parcels picture in the header and the Parcels card on Home
+const parcelTabPrefs = () => ({v: 1, own: {own1: {name: data.parcelsTab || 'Parcels', icon: 'mdi:package-variant', hero: 'parcels',
+  tiles: {add: ['sensor.parcel_aggregator_incoming_parcels', 'sensor.parcel_aggregator_outgoing_parcels', 'sensor.parcel_aggregator_delivered_parcels']}}}});
+const parcelSvc = {};
+if (q.has('parcels')) {
+  const code = {tracking_code: {}}, extra = {contents: {}};
+  for (const d of ['cainiao', 'gls', 'ups']) parcelSvc[d] = {track_parcel: {fields: {...code, ...extra, ...(d === 'gls' ? {postal_code: {}} : {})}}, untrack_parcel: {fields: code}};
+  parcelSvc.dpd = {track_parcel: {fields: {...code, ...extra}}};
+  try { const k = 'aura-domu:cards', c = JSON.parse(localStorage.getItem(k) || '{}'); if (!c.on || !('parcels' in c.on)) localStorage.setItem(k, JSON.stringify({...c, on: {...(c.on || {}), parcels: true}})); } catch {}
+}
 const ownTabPrefs = () => ({v: 1, own: {own1: {name: data.garden, icon: 'mdi:flower', hero: 'covers',
   tiles: {add: ['light.kuchnia_led', 'switch.kuchnia_okap', 'cover.salon_taras', 'cover.brama', 'climate.sypialnia_klima', 'scene.wieczor', 'script.podlewanie', 'sensor.stacja_aqi', 'sensor.ogrod_wilgotnosc']}}}});
-hass = {states: {}, entities: {}, devices: {}, areas: {}, user: {name: 'Ania', is_admin: true}, connected: true,
+hass = {states: {}, entities: {}, services: parcelSvc, devices: {}, areas: {}, user: {name: 'Ania', is_admin: true}, connected: true,
   config: {time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, unit_system: {temperature: '°C'}, version: 'demo'},
   callWS: async msg => {
     if (msg.type === 'energy/get_prefs') return {device_consumption: [], energy_sources: [
@@ -367,8 +377,17 @@ hass = {states: {}, entities: {}, devices: {}, areas: {}, user: {name: 'Ania', i
     return {[msg.entity_ids[0]]: pts};
   },
   callApi: async (method, path) => { const id = String(path).match(/^calendars\/([^?]+)/)?.[1]; return id ? (data.cal[id] || []) : []; },
-  connection: {subscribeMessage: async (cb, msg) => { setTimeout(() => cb(msg.type === 'frontend/subscribe_user_data' ? {value: q.has('own_tab') ? ownTabPrefs() : q.has('chips') ? chipPrefs : undefined} : msg.type === 'persistent_notification/subscribe' ? {type:'current', notifications:{demo:{notification_id:'demo', ...data.notice, created_at:new Date(Date.now() - 5 * 6e4).toISOString()}}} : {forecast: msg.forecast_type === 'hourly' ? data.hourly : data.daily}), 30); return () => {}; }},
+  connection: {subscribeMessage: async (cb, msg) => { setTimeout(() => cb(msg.type === 'frontend/subscribe_user_data' ? {value: q.has('own_tab') ? ownTabPrefs() : q.has('parcels') ? parcelTabPrefs() : q.has('chips') ? chipPrefs : undefined} : msg.type === 'persistent_notification/subscribe' ? {type:'current', notifications:{demo:{notification_id:'demo', ...data.notice, created_at:new Date(Date.now() - 5 * 6e4).toISOString()}}} : {forecast: msg.forecast_type === 'hourly' ? data.hourly : data.daily}), 30); return () => {}; }},
   callService: async (domain, service, data = {}) => {
+    // ?parcels: track_parcel / untrack_parcel change the incoming list, as the carrier would after its next update
+    if (service === 'track_parcel' || service === 'untrack_parcel') {
+      const id = 'sensor.parcel_aggregator_incoming_parcels', cur = hass.states[id];
+      if (!cur) return;
+      let list = cur.attributes.parcels.filter(p => p.barcode !== data.tracking_code);
+      if (service === 'track_parcel') list = [...list, {carrier: domain.length <= 4 ? domain.toUpperCase() : domain[0].toUpperCase() + domain.slice(1), barcode: data.tracking_code, sender: null, receiver: null, contents: data.contents || null, status: 'registered', raw_status: null, delivered: false, delivered_at: null, planned_from: null, planned_to: null, pickup: false, pickup_point: null, url: `https://example.com/track/${data.tracking_code}`}];
+      setTimeout(() => update({[id]: {state: String(list.length), attributes: {parcels: list}}}), 600);
+      return;
+    }
     const c = {};
     for (const id of ids(data.entity_id)) {
       const cur = hass.states[id]; if (!cur) continue;

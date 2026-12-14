@@ -381,6 +381,10 @@ a.parcel-main:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .parcel-tile .card-body > .value{font-size:22px}
 .parcel-group{margin-top:16px}.parcel-group h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted)}.parcel-group h3 svg{width:15px;height:15px}
 .parcel-group .block-count{margin-left:2px;padding:1px 7px;border-radius:99px;background:var(--wash)}
+.parcel-x{width:34px;height:34px;flex:none}.parcel-x svg{width:15px;height:15px}
+.parcel-tile > .parcel-track{position:absolute;top:14px;right:14px}
+.parcel-tile{position:relative}
+.parcel-tile .parcel-group{align-self:stretch;width:100%}
 .parcel-dialog{max-height:60vh;overflow:auto;margin:0 -4px;padding:0 4px}.parcel-dialog .parcel-rows{grid-template-columns:1fr}
 .block-count{font-size:12px;color:var(--muted);font-weight:500}
 .home-bat{width:100%;display:grid;gap:4px;margin-top:2px}
@@ -1954,6 +1958,8 @@ const EN = {
   'od {n} min':'for {n} min','Informacja':'Info','Aktualizacje':'Updates','Dostępne aktualizacje: {n}':'Updates available: {n}','Czas komunikatu AGD':'Appliance notice duration','Po jakim czasie znika powiadomienie o końcu programu. Otwarcie drzwiczek zamyka je od razu.':'How long a finished-program notice stays. Opening the door clears it right away.','Do zamknięcia':'Until dismissed','Tylko dla administratorów. Stuknięcie otwiera Ustawienia → Aktualizacje.':'Only for administrators. Tapping opens Settings → Updates.','Ważne':'Important','Wybrane':'Chosen','Ważność: {n}':'Importance: {n}','od {n} godz.':'for {n} h','Usuń komunikat: {n}':'Dismiss notification: {n}','Nie udało się usunąć komunikatu.':'Could not dismiss the notification.',
   'Wygląd':'Appearance','Zaawansowane':'Advanced',
   // #110: kafelek paczek
+  'Stuknij ponownie, aby przestać śledzić: {n}':'Tap again to stop tracking: {n}','Przestań śledzić: {n}':'Stop tracking: {n}','Śledź':'Track','Nie udało się dodać przesyłki.':'Could not add the parcel.','Nie udało się przestać śledzić przesyłki.':'Could not stop tracking the parcel.','Brak paczek w drodze':'No parcels on the way','Przestań śledzić':'Stop tracking',
+  'Dodano. Przewoźnik pokaże paczkę po następnym odświeżeniu.':'Added. The carrier shows the parcel after its next update.','Kod pocztowy (opcjonalnie)':'Postal code (optional)','Numer przesyłki':'Tracking number','Przesyłka nie jest już śledzona.':'The parcel is no longer tracked.','Przewoźnik':'Carrier','Wpisz numer przesyłki.':'Enter a tracking number.','Zawartość (opcjonalnie)':'Contents (optional)','Śledź przesyłkę':'Track a parcel','Żaden przewoźnik nie pozwala dodać przesyłki po numerze.':'None of your carriers can add a parcel by tracking number.',
   'Brak paczek':'No parcels','Do odbioru':'Ready for pickup','Do odbioru: {n}':'Ready for pickup: {n}','Doręczona':'Delivered','Doręczone':'Delivered','Doręczone: {n}':'Delivered: {n}','Dziś w doręczeniu':'Out for delivery today','Dziś w doręczeniu: {n}':'Out for delivery today: {n}','Nadana':'Registered','Najbliższa dostawa: {w}':'Next delivery: {w}','Paczka':'Parcel','Paczki':'Parcels','Problem z przesyłką':'Problem','Status nieznany':'Unknown status','W doręczeniu':'Out for delivery','W drodze':'On the way','W drodze: {n}':'On the way: {n}','Wraca do nadawcy':'Returning to sender','Wymaga uwagi':'Needs attention','Wymaga uwagi: {n}':'Needs attention: {n}','wczoraj':'yesterday','{d} do {t}':'{d} until {t}','{d} od {t}':'{d} from {t}','Śledź przesyłkę: {n}':'Track parcel: {n}',
   'Dodaj kafelek':'Add tile','Ukryte kafelki':'Hidden tiles','Dodatkowe kafelki':'Extra tiles','Ukryj':'Hide',
   'Przesuwaj strzałkami, ukrywaj albo dodaj własny kafelek. Zapis: Twoje konto HA.':'Move with arrows, hide or add a custom tile. Saved to your HA account.',
@@ -2160,7 +2166,7 @@ const OWN_ICON_MDI = /^mdi:[a-z0-9]+(?:-[a-z0-9]+)*$/, OWN_ICON_IMG = /^\/local\
 const ownIconOk = v => typeof v === 'string' && v.length <= 140 && (DEVICE_ICONS.some(([g])=>g === v) || OWN_ICON_MDI.test(v) || OWN_ICON_IMG.test(v) && !v.includes('..'));
 const ownIcon = v => OWN_ICON_MDI.test(v || '') ? `<ha-icon icon="${escapeHTML(v)}"></ha-icon>` : OWN_ICON_IMG.test(v || '') && !v.includes('..') ? `<img class="own-img" src="${escapeHTML(v)}" alt="">` : icon(DEVICE_ICONS.some(([g])=>g === v) ? v : 'spark');
 // picture on top of an own tab: one of the Aura tab pictures, none, or an own picture from the HA `www` folder
-const OWN_HEROES = ['rooms','climate','heating','covers','media','calendar','energy','security','persons','bins','football','settings'];
+const OWN_HEROES = ['rooms','climate','heating','covers','media','calendar','energy','security','persons','bins','parcels','football','settings'];
 const ownHeroOk = v => v === 'none' || OWN_HEROES.includes(v) || typeof v === 'string' && v.length <= 140 && OWN_ICON_IMG.test(v) && !v.includes('..');
 const OWN_HERO_TEXT_MODES = {auto:'Automatycznie',custom:'Własny tekst',none:'Bez tekstu'};
 const ownHeroTextModeOk = v => typeof v === 'string' && Object.hasOwn(OWN_HERO_TEXT_MODES,v);
@@ -2908,6 +2914,16 @@ const tabIllustrations = {
     <path d="M637 145v29l17 11m-17-49v4m0 68v4m-38-38h4m68 0h4"/>
     <path d="m609 213-8 12m67-12 7 12m-46-102h16"/>`},
 
+  // #110 paczki (obrazek nagłówka własnej zakładki): drzwi wejściowe, stos paczek i trasa kuriera z pinezką
+  parcels: {light:[402,150,150],art:`
+    <path class="far" d="M30 258h740m-640-14-20 30m560-30 22 30"/>
+    <path class="ground" d="M40 248c230-7 470-7 720-3"/>
+    <path class="far" d="M780 214c-58 0-96 18-160 22m-24 2c-20 1-40 1-58 0"/>
+    <g transform="translate(160 70)"><path class="plane" d="M0 0h78v178H0Z"/><path class="surface" d="M10 10h58v168H10Z"/><circle cx="58" cy="98" r="3"/><path class="far" d="M-10 178h98M22 34h34m-34 18h34"/></g>
+    <g transform="translate(318 108)"><path class="surface" d="M0 40h112v100H0Z"/><path class="plane" d="M0 40l30-24h112l-30 24Z"/><path class="plane" d="M112 40l30-24v100l-30 24Z"/><path d="M56 40v100M41 40l30-24"/><path class="far" d="M14 104h36v20H14Z"/></g>
+    <g transform="translate(340 66)"><path class="surface" d="M0 28h72v48H0Z"/><path class="plane" d="M0 28l20-16h72l-20 16Z"/><path class="plane" d="M72 28l20-16v48l-20 16Z"/><path d="M36 28v48M26 28l20-16"/></g>
+    <g transform="translate(486 168)"><path class="tint" d="M0 22h76v58H0Z"/><path class="plane" d="M0 22l20-16h76l-20 16Z"/><path class="surface" d="M76 22l20-16v58l-20 16Z"/><path d="M38 22v58M28 22l20-16"/></g>
+    <g transform="translate(626 80)"><path class="tint" d="M30 0a30 30 0 0 1 30 30c0 24-30 58-30 58S0 54 0 30A30 30 0 0 1 30 0Z"/><circle class="surface" cx="30" cy="30" r="11"/></g>`},
   bins: {light:[487,185,150],art:`
     <path class="far" d="M0 232c117-19 211-23 329-24s234-17 471-22"/>
     <path class="ground" d="M25 248c239-9 467-4 765-12"/>
@@ -3710,7 +3726,12 @@ class AuraDomu extends HTMLElement {
     this.setHTML(`#${key}-body`,body);
     if (hero !== 'none' && textMode === 'auto') {
       const rows = tc.add.map(id=>this.row(id)).filter(r=>r && available(r) && toggleDomains.has(r.domain) && ['on','off'].includes(r.state)), on = rows.filter(r=>r.state === 'on').length;
-      this.renderPageScene(key,'Teraz',rows.length ? T('{on} z {n} wł.',{on,n:rows.length}) : T('Kafelki: {n}',{n:tc.add.length}),'',[],on > 0);
+      // #110: a tab with parcel tiles and nothing to switch says what matters about the parcels, like the old Parcels tab
+      const parcelIds = rows.length ? [] : tc.add.filter(id=>this.isParcelSensor(this.row(id)) && !tc.hide.includes(`ent:${id}`));
+      if (parcelIds.length) {
+        const sum = this.parcelSummary(this.parcelsOf(parcelIds).filter(p=>p.status !== 'delivered'));
+        this.renderPageScene(key,'Paczki',sum.open.length ? sum.value : T('Brak paczek w drodze'),sum.note,[],sum.active);
+      } else this.renderPageScene(key,'Teraz',rows.length ? T('{on} z {n} wł.',{on,n:rows.length}) : T('Kafelki: {n}',{n:tc.add.length}),'',[],on > 0);
     } else if (hero !== 'none' && showCopy) {
       this.setHTML(`#${key}-scene-copy`,`<strong class="page-scene-value">${escapeHTML(text)}</strong>`);
     }
@@ -4300,7 +4321,7 @@ class AuraDomu extends HTMLElement {
     this.saverKey = null;
     if (this.saverOn) { this.saverOn = false; clearInterval(this.saverClock); this.armSaver(); }
     // Enter w polu kreatora drużyn: jak „Dalej”, bez wysyłania formularza (to przeładowałoby stronę)
-    this.root.addEventListener('submit', ev => { if (ev.target.closest?.('.pin-form')) { ev.preventDefault(); void this.alarmSend(); return; } if (ev.target.closest?.('.todo-form')) { ev.preventDefault(); const inp = this.$('.todo-new'), v = String(inp?.value || '').trim().slice(0,200); if (v) { inp.value = ''; void this.todoDo('add_item',{item:v}); } return; } if (ev.target.closest?.('.tab-name-form')) { ev.preventDefault(); (this.$('[data-act=ed-tabname]') || this.$('[data-act=ed-owntab-save]') || this.$('[data-act=ed-ownsep-save]'))?.click(); return; } if (!ev.target.closest?.('.tt-form')) return; ev.preventDefault(); this.$('[data-act=tt-next]')?.click(); });
+    this.root.addEventListener('submit', ev => { if (ev.target.closest?.('.parcel-form')) { ev.preventDefault(); void this.parcelTrack(); return; } if (ev.target.closest?.('.pin-form')) { ev.preventDefault(); void this.alarmSend(); return; } if (ev.target.closest?.('.todo-form')) { ev.preventDefault(); const inp = this.$('.todo-new'), v = String(inp?.value || '').trim().slice(0,200); if (v) { inp.value = ''; void this.todoDo('add_item',{item:v}); } return; } if (ev.target.closest?.('.tab-name-form')) { ev.preventDefault(); (this.$('[data-act=ed-tabname]') || this.$('[data-act=ed-owntab-save]') || this.$('[data-act=ed-ownsep-save]'))?.click(); return; } if (!ev.target.closest?.('.tt-form')) return; ev.preventDefault(); this.$('[data-act=tt-next]')?.click(); });
     // górny pasek na komputerze: kółko myszy przewija zakładki w poziomie, strzałki pokazują się, gdy coś jest schowane
     // nasłuch na całej karcie (pasek bywa budowany od nowa po zmianie zakładek)
     this.root.addEventListener('wheel', ev => {
@@ -5456,6 +5477,7 @@ class AuraDomu extends HTMLElement {
     const ed = this.editing, id = ed.id;
     if (ed.type === 'virtual-device' || ed.type === 'virtual-backup') { void this.virtualEditorAction(act,val); return; }
     if (ed.type === 'alarmpad') { this.alarmPadAction(act,val); return; }
+    if (ed.type === 'parcel-track') { if (act === 'ed-parcel-carrier' && this.parcelTrackers().some(c=>c.domain === val)) { this.parcelKeep(); ed.domain = val; this.renderEditor(); } return; }
     if (ed.type === 'securityAction') {
       if (!this.securityActions()[id]) return;
       if (act === 'ed-sec-action-confirm' || act === 'ed-sec-action-icon' || act === 'ed-sec-action-save') {
@@ -5614,6 +5636,7 @@ class AuraDomu extends HTMLElement {
     if (ed.type === 'teamtracker') { this.setHTML('.aura-dialog',this.ttDialog()); return; }
     if (ed.type === 'todo') { this.setHTML('.aura-dialog',this.todoDialog()); return; }
     if (ed.type === 'parcels') { this.setHTML('.aura-dialog',this.parcelDialog()); return; }
+    if (ed.type === 'parcel-track') { this.setHTML('.aura-dialog',this.parcelTrackDialog()); return; }
     if (ed.type === 'heatplan') { this.setHTML('.aura-dialog',this.hpDialog()); return; }
     if (ed.type === 'alarmpad') { this.setHTML('.aura-dialog',this.alarmPadDialog()); return; }
     if (ed.type === 'securityAction') {
@@ -5633,7 +5656,7 @@ class AuraDomu extends HTMLElement {
       const auraIcons = DEVICE_ICONS.map(([g,l])=>`<button class="round own-icon" data-act="ed-owntab-icon" data-val="${g}" ${pressed(g)} aria-label="${escapeHTML(T(l))}" title="${escapeHTML(T(l))}">${icon(g)}</button>`).join('');
       // HA icons appear only as search results, so the dialog stays short
       const mdi = OWN_MDI.map(n=>`<button class="round own-icon" data-act="ed-owntab-icon" data-val="mdi:${n}" data-name="${n}" ${pressed(`mdi:${n}`)} aria-label="${n}" title="${n}" hidden>${ownIcon(`mdi:${n}`)}</button>`).join('');
-      const heroes = [['none','Brak'],...OWN_HEROES.map(k=>[k,k === 'settings' ? 'Ustawienia' : k === 'football' ? 'Sport' : tabNames[k]])]
+      const heroes = [['none','Brak'],...OWN_HEROES.map(k=>[k,k === 'settings' ? 'Ustawienia' : k === 'football' ? 'Sport' : k === 'parcels' ? 'Paczki' : tabNames[k]])]
         .map(([k,l])=>`<button class="preset" data-act="ed-owntab-hero" data-val="${k}" aria-pressed="${k === hero}">${escapeHTML(T(l))}</button>`).join('');
       const ownImg = OWN_ICON_IMG.test(cur) ? cur : '', ownHero = ownHeroOk(hero) && hero !== 'none' && !OWN_HEROES.includes(hero) ? hero : '';
       const iconName = OWN_ICON_MDI.test(cur) ? cur : ownImg ? T('Własny obrazek') : T((DEVICE_ICONS.find(([g])=>g === cur) || [,'Ikona'])[1]);
@@ -10803,7 +10826,12 @@ class AuraDomu extends HTMLElement {
     const inner = `<span class="parcel-ico">${icon(p.status === 'at_pickup_point' ? 'pin' : p.status === 'delivered' ? 'check' : 'parcel')}</span><div><b>${escapeHTML(title)}</b>${sub ? `<small>${escapeHTML(sub)}</small>` : ''}<span class="parcel-status">${escapeHTML(T(PARCEL_LABEL[p.status]))}${raw ? ` · ${escapeHTML(raw)}` : ''}</span></div>${side ? `<span class="when">${escapeHTML(side)}</span>` : ''}`;
     const url = typeof p.url === 'string' && /^https?:\/\//i.test(p.url) ? p.url : '';
     const label = T('Śledź przesyłkę: {n}',{n:title});
-    return `<div class="parcel-row" data-status="${p.status}">${url ? `<a class="parcel-main" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${inner}</a>` : `<div class="parcel-main">${inner}</div>`}</div>`;
+    const main = url ? `<a class="parcel-main" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${inner}</a>` : `<div class="parcel-main">${inner}</div>`;
+    // „przestań śledzić” tylko tam, gdzie przewoźnik ma taką usługę (paczki z konta, np. PostNL, zostają); dwa stuknięcia
+    const domain = p.dir === 'in' && p.barcode && p.status !== 'delivered' ? this.parcelDomain(p) : '', val = domain && `${domain}|${p.barcode}`;
+    const armed = val && this.lockArm === `parcel:${val}`;
+    const stop = val ? `<button class="round parcel-x${armed ? ' arm' : ''}" data-act="parcel-untrack" data-val="${escapeHTML(val)}" aria-label="${escapeHTML(T(armed ? 'Stuknij ponownie, aby przestać śledzić: {n}' : 'Przestań śledzić: {n}',{n:title}))}" title="${escapeHTML(T(armed ? 'Stuknij ponownie' : 'Przestań śledzić'))}" ${this.pending.has(`parcel:${val}`) ? 'disabled' : ''}>${icon(armed ? 'check' : 'cross')}</button>` : '';
+    return `<div class="parcel-row" data-status="${p.status}">${main}${stop}</div>`;
   }
   // grupy jak na liście: wymaga uwagi, dziś w doręczeniu, do odbioru, w drodze, doręczone (ostatnie)
   parcelGroups(list,{done = 4} = {}) {
@@ -10825,7 +10853,9 @@ class AuraDomu extends HTMLElement {
   parcelTile(id) {
     const row = this.row(id), list = this.parcelsOf([id]), sum = this.parcelSummary(list);
     const body = list.length ? this.parcelGroups(list,{done:['done','outdone'].includes(this.parcelRole(id)) ? 8 : 4}) : '';
-    return `<article class="tile wide-tile parcel-tile${sum.active ? ' active' : ''}" data-entity="${escapeHTML(id)}"><span class="label">${icon('parcel')}${escapeHTML(this.labelFor(row))}</span><div class="card-body"><span class="value">${escapeHTML(sum.value)}</span>${sum.note ? `<small>${escapeHTML(sum.note)}</small>` : ''}${body}</div></article>`;
+    // „Śledź przesyłkę” na kafelku przychodzących (i własnych czujników bez roli), gdy jakiś przewoźnik ma track_parcel
+    const track = ['in',''].includes(this.parcelRole(id)) && this.parcelTrackers().length ? `<button class="mini parcel-track" data-act="parcel-track-open">${icon('parcel')}${T('Śledź przesyłkę')}</button>` : '';
+    return `<article class="tile wide-tile parcel-tile${sum.active ? ' active' : ''}" data-entity="${escapeHTML(id)}"><span class="label">${icon('parcel')}${escapeHTML(this.labelFor(row))}</span>${track}<div class="card-body"><span class="value">${escapeHTML(sum.value)}</span>${sum.note ? `<small>${escapeHTML(sum.note)}</small>` : ''}${body}</div></article>`;
   }
   // karta na Domu (domyślnie wyłączona): liczba paczek w drodze i najważniejsza z nich; bez paczek karty nie ma
   parcelHomeCard() {
@@ -10836,6 +10866,88 @@ class AuraDomu extends HTMLElement {
     const lead = list[0], name = this.parcelTitle(lead);
     const line = sum.bad ? `${T(PARCEL_LABEL[lead.status])}: ${name}` : sum.today ? [T('Dziś w doręczeniu'),this.parcelWindow(lead)].filter(Boolean).join(' · ') : sum.pickup ? `${T('Do odbioru')}: ${lead.pickup_point || name}` : sum.next ? T('Najbliższa dostawa: {w}',{w:this.parcelWindow(sum.next)}) : `${T(PARCEL_LABEL[lead.status])}: ${name}`;
     return this.card('parcels',sum.active,`<span class="value">${list.length}</span><small>${escapeHTML(line)}</small>`,drawing('parcels'),true);
+  }
+  // przewoźnicy, którzy pozwalają dodać przesyłkę po numerze (usługa `<domena>.track_parcel` z ha-parcel-integrations)
+  parcelTrackers() {
+    return this.memo('parcelTrackers',()=>{
+      if (this.config?.parcels === false) return [];
+      const svc = this._hass?.services || {}, names = this.parcelIndex().names;
+      return Object.keys(svc).filter(d=>isObj(svc[d]?.track_parcel) && (!isObj(svc[d].track_parcel.fields) || isObj(svc[d].track_parcel.fields.tracking_code))).map(d=>{
+        const f = svc[d].track_parcel.fields || {};
+        return {domain:d,name:names.get(d) || (d.length <= 4 ? d.toUpperCase() : cap(d.replace(/_/g,' '))),postal:isObj(f.postal_code),contents:isObj(f.contents),untrack:isObj(svc[d]?.untrack_parcel)};
+      }).sort((a,b)=>a.name.localeCompare(b.name));
+    });
+  }
+  // numer przesyłki → integracja przewoźnika (paczki Aggregatora nie mówią, z której integracji przyszły) i nazwa przewoźnika
+  parcelIndex() {
+    const S = this._hass?.states || {};
+    if (this.parcelIdx?.S === S && this.parcelIdx.R === this._hass?.entities) return this.parcelIdx.val;
+    const val = (()=>{
+      const R = this._hass?.entities || {}, byKey = new Map(), names = new Map();
+      for (const [id,st] of Object.entries(S)) {
+        const plat = R[id]?.platform;
+        if (!plat || plat === 'parcel_aggregator' || !id.startsWith('sensor.') || !Array.isArray(st?.attributes?.parcels)) continue;
+        for (const p of st.attributes.parcels) if (isObj(p)) { if (p.barcode) byKey.set(`${p.carrier || ''}|${p.barcode}`,plat); if (p.carrier && !names.has(plat)) names.set(plat,String(p.carrier)); }
+        // carrier without parcels: its device name (e.g. "GOFO Express"), without the account in brackets
+        const dev = String(this._hass?.devices?.[R[id]?.device_id]?.name || '').replace(/\s*\([^)]*\)\s*$/,'').trim();
+        if (dev && !names.has(plat)) names.set(plat,dev);
+      }
+      return {byKey,names};
+    })();
+    this.parcelIdx = {S,R:this._hass?.entities,val};
+    return val;
+  }
+  parcelDomain(p) {
+    const svc = this._hass?.services || {}, plat = this._hass?.entities?.[p.src]?.platform;
+    const slug = v => fold(v).replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+    const tries = [plat && plat !== 'parcel_aggregator' ? plat : '',this.parcelIndex().byKey.get(p.key),slug(p.carrier),slug(String(p.carrier || '').split(/\s+/)[0])];
+    return tries.find(d=>d && isObj(svc[d]?.untrack_parcel)) || '';
+  }
+  // okienko „Śledź przesyłkę”: przewoźnik, numer, opcjonalnie zawartość i kod pocztowy (pola z usługi przewoźnika)
+  parcelKeep() {
+    const ed = this.editing;
+    if (ed?.type !== 'parcel-track') return;
+    for (const [k,sel] of [['code','.parcel-code'],['contents','.parcel-contents'],['postal','.parcel-postal']]) { const el = this.$(sel); if (el) ed[k] = String(el.value || ''); }
+  }
+  parcelTrackDialog() {
+    const ed = this.editing, list = this.parcelTrackers(), cur = list.find(c=>c.domain === ed.domain) || list[0];
+    const close = `<div class="ed-actions"><button class="mini" data-act="ed-close">${T('Zamknij')}</button></div>`;
+    if (!cur) return `<h2>${T('Śledź przesyłkę')}</h2><p class="note-line">${T('Żaden przewoźnik nie pozwala dodać przesyłki po numerze.')}</p>${close}`;
+    const carriers = list.map(c=>`<button class="preset" data-act="ed-parcel-carrier" data-val="${escapeHTML(c.domain)}" aria-pressed="${c.domain === cur.domain}">${escapeHTML(c.name)}</button>`).join('');
+    const input = (cls,label,val,extra = '') => `<p class="note-line">${escapeHTML(T(label))}</p><input class="ed-input ${cls}" value="${escapeHTML(val || '')}" aria-label="${escapeHTML(T(label))}" autocomplete="off" ${extra}>`;
+    const busy = this.pending.has('parcel-track');
+    return `<h2>${T('Śledź przesyłkę')}</h2><p class="ed-sub">${escapeHTML(T('Przewoźnik'))}</p><div class="modes">${carriers}</div>
+      <form class="parcel-form">${input('parcel-code','Numer przesyłki',ed.code,'maxlength="60" required spellcheck="false" autocapitalize="characters"')}
+      ${cur.contents ? input('parcel-contents','Zawartość (opcjonalnie)',ed.contents,'maxlength="80"') : ''}
+      ${cur.postal ? input('parcel-postal','Kod pocztowy (opcjonalnie)',ed.postal,'maxlength="12" autocapitalize="characters"') : ''}
+      <div class="ed-actions"><button class="mini" type="submit" ${busy ? 'disabled' : ''}>${icon('parcel')}${T(busy ? 'Chwilę…' : 'Śledź')}</button><button class="mini" type="button" data-act="ed-close">${T('Zamknij')}</button></div></form>`;
+  }
+  async parcelTrack() {
+    this.parcelKeep();
+    const ed = this.editing, cur = this.parcelTrackers().find(c=>c.domain === ed?.domain) || this.parcelTrackers()[0];
+    const code = String(ed?.code || '').replace(/\s+/g,'').slice(0,60);
+    if (!cur || !code) { this.toast(T('Wpisz numer przesyłki.')); return; }
+    const data = {tracking_code:code};
+    const contents = String(ed.contents || '').trim().slice(0,80), postal = String(ed.postal || '').replace(/\s+/g,'').toUpperCase().slice(0,12);
+    if (cur.contents && contents) data.contents = contents;
+    if (cur.postal && postal) data.postal_code = postal;
+    const ok = await this.call('parcel-track',cur.domain,'track_parcel',data,'Nie udało się dodać przesyłki.');
+    if (!ok) { if (this.editing === ed) this.renderEditor(); return; }
+    this.toast(T('Dodano. Przewoźnik pokaże paczkę po następnym odświeżeniu.'));
+    if (this.editing === ed) this.$('.aura-dialog').close();
+  }
+  // „przestań śledzić”: pierwsze stuknięcie uzbraja (5 s), drugie wywołuje `<domena>.untrack_parcel`
+  parcelUntrack(val) {
+    const [domain,code] = String(val).split('|');
+    if (!domain || !code || !isObj(this._hass?.services?.[domain]?.untrack_parcel)) return;
+    const key = `parcel:${val}`;
+    if (this.lockArm !== key) {
+      this.lockArm = key; clearTimeout(this.lockArmTimer);
+      this.lockArmTimer = setTimeout(()=>{ if (this.lockArm === key) { this.lockArm = null; this.queue(); } },5000);
+      this.queue(); return;
+    }
+    this.lockArm = null; clearTimeout(this.lockArmTimer);
+    void this.call(key,domain,'untrack_parcel',{tracking_code:code},'Nie udało się przestać śledzić przesyłki.').then(ok=>{ if (ok) this.toast(T('Przesyłka nie jest już śledzona.')); });
   }
   // stuknięcie karty: własna zakładka z kafelkiem paczek, a bez niej okienko z listą
   openParcels() {
@@ -13840,6 +13952,8 @@ class AuraDomu extends HTMLElement {
       });
       return;
     }
+    if (act === 'parcel-track-open') this.openEditor({type:'parcel-track'});
+    if (act === 'parcel-untrack' && button.dataset.val) this.parcelUntrack(button.dataset.val);
     if (act === 'cal-hide-save') { const v = String(this.$('.cal-hide')?.value || '').trim().slice(0,200); this.setPrefs(q=>{ if (v) q.ui.cal_hide = v; else delete q.ui.cal_hide; }); this.toast(T('Zapisano')); }
     if (act === 'notice-off' && button.dataset.val) this.dismissNotice(button.dataset.val);
     if (act === 'notice-clear') {

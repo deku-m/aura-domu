@@ -10,9 +10,13 @@ const parcel = (carrier, barcode, status, extra = {}) => ({carrier, barcode, sen
   url:`https://track.example/${barcode}`, weight:null, dimensions:null, history:null, ...extra});
 const sensor = (id, parcels, platform, tkey, extra = {}) => ({id, state:String(parcels.length), attrs:{parcels, by_carrier:{}}, platform, tkey, ...extra});
 const plain = v => JSON.parse(JSON.stringify(v)); // the card runs in its own realm
-const card = (entities, config = {}) => { const hass = makeHass({entities}); hass.config.time_zone = 'Europe/Amsterdam'; const c = cardWith(hass, {language:'en', ...config}); c.queue = () => {}; return c; };
+const card = (entities, config = {}, services = {}) => { const hass = makeHass({entities}); hass.config.time_zone = 'Europe/Amsterdam'; hass.services = services; const c = cardWith(hass, {language:'en', ...config}); c.queue = () => {}; return c; };
 const text = v => String(v || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const AGG = 'sensor.parcel_aggregator_inkomende_pakketten';
+// carrier services as ha-parcel-integrations registers them: track by number, some carriers can also untrack
+const svc = {cainiao:{track_parcel:{fields:{tracking_code:{},contents:{}}},untrack_parcel:{fields:{tracking_code:{}}}},
+  gls:{track_parcel:{fields:{tracking_code:{},contents:{},postal_code:{}}},untrack_parcel:{fields:{tracking_code:{}}}},
+  dpd:{track_parcel:{fields:{tracking_code:{},contents:{}}}}, light:{turn_on:{fields:{}}}};
 
 test('a parcel sensor is its own tile type: grouped list instead of a number, on custom tabs and as an extra tile', () => {
   const c = card([sensor(AGG, [parcel('PostNL','A1','in_transit'), parcel('DHL','B1','at_pickup_point',{pickup:true,pickup_point:'Kiosk 4'}), parcel('DPD','C1','problem',{contents:'Shoes'}), parcel('GLS','D1','out_for_delivery'), parcel('UPS','E1','delivered')], 'parcel_aggregator', 'incoming'),
@@ -102,4 +106,65 @@ test('the tile follows sensor updates even when Aura keeps its model (only state
   const st = c._hass.states[AGG];
   c._hass = {...c._hass, states:{...c._hass.states, [AGG]:{...st, state:'2', attributes:{...st.attributes, parcels:[...st.attributes.parcels, parcel('DHL','B1','in_transit')]}}}};
   assert.equal(c.parcelsOf([AGG]).length, 2);
+});
+
+test('the incoming tile has "Track a parcel" when a carrier has track_parcel; × only where the carrier can untrack', () => {
+  const c = card([
+    sensor(AGG, [parcel('Cainiao','CM1','unknown'), parcel('DPD','D1','in_transit'), parcel('PostNL','P1','in_transit')], 'parcel_aggregator', 'incoming'),
+    sensor('sensor.cainiao_incoming', [parcel('Cainiao','CM1','unknown')], 'cainiao', 'incoming_parcels'),
+    sensor('sensor.parcel_aggregator_delivered', [], 'parcel_aggregator', 'delivered'),
+  ], {}, svc);
+  assert.deepEqual(plain(c.parcelTrackers().map(t=>[t.domain,t.name,t.postal,t.untrack])), [['cainiao','Cainiao',false,true],['dpd','DPD',false,false],['gls','GLS',true,true]]);
+  const tile = c.parcelTile(AGG);
+  assert.match(tile, /data-act="parcel-track-open"/);
+  assert.doesNotMatch(c.parcelTile('sensor.parcel_aggregator_delivered'), /parcel-track-open/, 'not on a delivered tile');
+  assert.match(tile, /data-act="parcel-untrack" data-val="cainiao\|CM1"/);
+  assert.doesNotMatch(tile, /data-val="dpd\|D1"/, 'DPD cannot untrack');
+  assert.doesNotMatch(tile, /data-val="[a-z]+\|P1"/, 'PostNL parcels come from the account');
+  assert.doesNotMatch(card([sensor(AGG, [], 'parcel_aggregator', 'incoming')]).parcelTile(AGG), /parcel-track-open/, 'no carrier, no button');
+});
+
+test('stop tracking needs two taps; adding sends the number, contents and postal code the carrier accepts', async () => {
+  const c = card([], {}, svc), calls = [];
+  c.call = async (key, domain, service, data) => { calls.push([domain, service, data]); return true; };
+  for (const m of ['queue','toast','renderEditor']) c[m] = () => {};
+  c.parcelUntrack('cainiao|CM1');
+  assert.equal(calls.length, 0, 'first tap only arms');
+  c.parcelUntrack('cainiao|CM1');
+  await new Promise(r=>setTimeout(r,0));
+  assert.deepEqual(plain(calls[0]), ['cainiao','untrack_parcel',{tracking_code:'CM1'}]);
+  c.parcelUntrack('dpd|D1'); c.parcelUntrack('dpd|D1');
+  assert.equal(calls.length, 1, 'no untrack service, no call');
+  c.$ = sel => sel === '.aura-dialog' ? {close(){}} : null;
+  c.editing = {type:'parcel-track', domain:'gls', code:' zz 12 34 ', contents:' Winter jacket ', postal:'5667 tg'};
+  await c.parcelTrack();
+  assert.deepEqual(plain(calls[1]), ['gls','track_parcel',{tracking_code:'zz1234',contents:'Winter jacket',postal_code:'5667TG'}]);
+  c.editing = {type:'parcel-track', domain:'dpd', code:'0521', contents:'', postal:'1234AB'};
+  await c.parcelTrack();
+  assert.deepEqual(plain(calls[2]), ['dpd','track_parcel',{tracking_code:'0521'}], 'no postal code field for DPD');
+  c.editing = {type:'parcel-track', domain:'gls'};
+  assert.match(c.parcelTrackDialog(), /parcel-postal/);
+  c.editing = {type:'parcel-track', domain:'dpd'};
+  assert.doesNotMatch(c.parcelTrackDialog(), /parcel-postal/);
+});
+
+test('a carrier without parcels is named after its HA device, without the account in brackets', () => {
+  const c = card([sensor('sensor.gofo_express_inkomende_pakketten', [], 'gofo', 'incoming_parcels', {device:'dev-gofo'}), sensor('sensor.gls_nl_x_inkomende_pakketten', [], 'gls', 'incoming_parcels', {device:'dev-gls'})], {}, {gofo:svc.cainiao, gls:svc.gls});
+  c._hass.devices = {'dev-gofo':{id:'dev-gofo',name:'GOFO Express'},'dev-gls':{id:'dev-gls',name:'GLS (NL 5667TG)'}};
+  c._hass.entities['sensor.gofo_express_inkomende_pakketten'].device_id = 'dev-gofo';
+  c._hass.entities['sensor.gls_nl_x_inkomende_pakketten'].device_id = 'dev-gls';
+  assert.deepEqual(plain(c.parcelTrackers().map(t=>t.name)), ['GLS','GOFO Express']);
+});
+
+test('custom tab header: the parcels picture, and the automatic text sums up the parcels like the old tab', () => {
+  const c = card([sensor(AGG, [parcel('PostNL','A1','out_for_delivery'), parcel('DHL','B1','in_transit'), parcel('UPS','U1','delivered')], 'parcel_aggregator', 'incoming')]);
+  c.setPrefs(q => { q.own.own1 = {name:'Pakketten', icon:'mdi:package-variant', hero:'parcels', tiles:{add:[AGG]}}; });
+  const scene = [], html = {};
+  c.setHTML = (sel, v) => { html[sel] = v; }; c.$ = () => null;
+  c.renderPageScene = (...a) => scene.push(a);
+  c.renderOwnTab('own1');
+  assert.equal(scene[0][1], 'Paczki');
+  assert.equal(scene[0][2], 'Out for delivery today: 1');
+  assert.equal(scene[0][5], true);
+  assert.match(html['#own1-hero'], /data-scene="parcels"[\s\S]*<svg/);
 });
