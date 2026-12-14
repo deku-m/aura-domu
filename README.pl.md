@@ -99,6 +99,13 @@ Najbliższe wydarzenia z kalendarzy Home Assistanta (Google, CalDAV, lokalny…)
 |---|---|---|
 | ![](docs/screenshots/energy.webp) | ![](docs/screenshots/security.webp) | ![](docs/screenshots/bins.webp) |
 
+### Paczki
+Z przewoźników **[ha-parcel-integrations](https://ha-parcel-integrations.github.io/carriers/)** (PostNL, DHL, DPD, GLS, UPS, Cainiao i inni), najlepiej przez **Parcel Aggregator**, który łączy je w jedną listę. Aura sama znajduje czujniki, w każdym języku Home Assistant. Paczki są pogrupowane według tego, co ważne: *Wymaga uwagi* (problem albo zwrot do nadawcy), *Dziś w doręczeniu* z przedziałem godzin, *Do odbioru* z punktem odbioru i *W drodze*, a do tego *Wysyłane* i *Ostatnio doręczone*. Stuknięcie paczki otwiera stronę śledzenia przewoźnika. **Śledź przesyłkę** dodaje paczkę po numerze u przewoźników, którzy na to pozwalają, a × kończy śledzenie (dwa stuknięcia). Opcjonalna karta *Paczki* na Domu pokazuje, ile paczek jest w drodze, i najpilniejszą z nich. Zakładka chowa się, gdy nie ma nic do pokazania i żaden przewoźnik nie pozwala dodać paczki po numerze.
+
+**Wymagane:** integracje paczek nie są częścią Home Assistant ani Aury. Zainstaluj integrację każdego przewoźnika, z którego korzystasz, z **[ha-parcel-integrations](https://ha-parcel-integrations.github.io/carriers/)** (tam jest opisana instalacja), a przy więcej niż jednym przewoźniku także **Parcel Aggregator**, żeby każda paczka pojawiła się raz. Aura sama je znajdzie, bez YAML. Bez żadnej z tych integracji zakładka i karta Paczki są ukryte.
+
+![Paczki](docs/screenshots/parcels.webp)
+
 ### Formuła 1
 Z integracji [F1 Sensor](https://github.com/Nicxe/f1_sensor): odliczanie do wyścigu, plan weekendu w Twoim czasie, podium ostatniego wyścigu, klasyfikacje kierowców i zespołów, fakty o torze z rysunkiem toru jedną linią i pogoda na wyścig. W trakcie sesji **tryb na żywo**: stan toru w kolorze flagi, okrążenia, pozycje i komunikaty dyrekcji wyścigu. Szanuje tryb bez spoilerów.
 
@@ -206,6 +213,7 @@ Samo `type: custom:aura-domu` wystarczy, żeby zobaczyć cały pulpit. Karta bud
 | **Ochrona** | Okna, wycieki, czad, ruch, kamery i alarm ze wszystkich obszarów oraz baterie tych czujników.; zamki, bramy i drzwi garażowe; domownicy (`person`). |
 | **Ogrzewanie** | Termostaty grzewcze (bez klimatyzatorów), jeden obieg na pokój, podłogówka osobno. Główny termostat rozpoznany po integracji (np. Nest, Ecobee, Tado). Gdy w HA nie ma źródła ciepła (integracji kotła ani pompy ciepła, termostatu sterującego kotłem jak Nest czy Ecobee, gazu w `energy_page`, encji nazwanej jak kocioł lub palnik), zakładka powstaje bez karty kotła (`system: rooms`) niezależnie od modelu termostatów i jest domyślnie ukryta, bo Klimat pokazuje już każdy termostat; włączysz ją w Ustawieniach → Zakładki w menu. **Ustawienia → Rodzaj domu** (Automatycznie / Dom z kotłem / Mieszkanie bez kotła) ma pierwszeństwo przed rozpoznaniem. |
 | **Pogoda, Kalendarz, Kosze, F1** | Gdy masz encję pogody, kalendarz, Waste Collection Schedule (albo własne `bins.schedule`) albo F1 Sensor. |
+| **Paczki** | Parcel Aggregator, a bez niego czujniki każdego przewoźnika z ha-parcel-integrations (PostNL, DHL, DPD, GLS, UPS…). |
 
 > Przypisz urządzenia do obszarów (**Ustawienia → Obszary**), a pokoje ułożą się same.
 
@@ -305,6 +313,7 @@ Więcej przykładów:
 | `heating_page.system` | `boiler` (domyślnie przy własnym `heating_page`): karta kotła, obiegi i czas pracy kotła. `rooms`: same termostaty pokojowe, dla mieszkania albo ciepła sieciowego bez kotła w HA. `auto`: wybór jak w konfiguracji automatycznej. Ustawione tutaj ma pierwszeństwo przed Ustawieniami → Rodzaj domu. |
 | `heating_page.hide_tiles` | Kafelki, których ma nie być w zakładce Ogrzewanie: `modes` (Tryb ogrzewania), `runtime` (Praca kotła dziś), `plan` (Plan ogrzewania). Domyślnie wszystkie widoczne. **Ustawienia → Kafelki w zakładce Ogrzewanie** ukrywają dodatkowe kafelki dla konta HA albo z powrotem pokazują kafelek ukryty tutaj. |
 | `bins` | `{calendar, sensor, types, kinds, schedule, today_until}` — Waste Collection Schedule jest wykrywany sam. `kinds`: własna nazwa, kolor i ikona dla rodzaju odpadów (też w **Ustawienia → Rodzaje odpadów**), zob. [`examples/bins-kinds.yaml`](examples/bins-kinds.yaml). `today_until: "12:00"`: od tej godziny dzisiejszy odbiór jest zakończony i widać następny (domyślnie cały dzień; także w **Ustawienia → Dzisiejszy odbiór**). `calendar` to jeden kalendarz albo lista (np. osobny kalendarz dla każdego koloru kosza); także w **Ustawienia → Kalendarze koszy**. **Bez integracji?** Użyj `schedule`: lista koszy z `color`, `type`, `start` (pierwszy odbiór) i `every` (co ile dni) albo `weeks`, albo pojedyncze `dates` — zobacz [`examples/bins.yaml`](examples/bins.yaml). |
+| `parcels` | Zakładka Paczki i karta na Domu (ha-parcel-integrations). Wykrywane samo: Parcel Aggregator, a bez niego czujniki wszystkich przewoźników. `parcels: sensor.x` albo `{entities: [...]}` wskazuje czujniki ręcznie; `parcels: false` wyłącza zakładkę i kartę. |
 | `f1` | Nadpisanie encji F1 Sensor, np. `{led: automation.flagi_f1}`. |
 | `calendar` | `{entities, days}` — kalendarze zakładki Kalendarz (`entity`, `name`, `color`), domyślnie wszystkie `calendar.*` oprócz harmonogramu koszy; `days` 1–60 (domyślnie 14); `calendar: false` wyłącza zakładkę. |
 | `light_switches` | Przełączniki, które sterują światłem, ale nie są rozpoznawane automatycznie (nie mają w nazwie „światło / lampa / LED” albo to lampa w inteligentnym gniazdku), np. `[switch.sonoff_1, switch.kuchnia_sciana]`. Pokazują się jako światła w swoim obszarze, obok tych rozpoznanych po nazwie. Każdy musi mieć przypisany obszar. Przy własnej liście `rooms` dopisz przełącznik do `lights` w danym pokoju. |

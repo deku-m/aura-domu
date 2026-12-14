@@ -81,7 +81,7 @@ test('kolejność zakładek: przesuwanie, `tab_order` z konfiguracji, wybór ekr
   for (const m of ['queue', 'render', 'toast', 'wake']) c[m] = () => {};
   c.config = {tab_order:['energy', 'xyz', 'rooms']}; c._hass = makeHass({});
   assert.deepEqual(plain(c.tabOrder()).slice(0, 3), ['energy', 'rooms', 'climate']);
-  assert.equal(c.tabOrder().length, 13);
+  assert.equal(c.tabOrder().length, 14);
   c.moveTab('tab-down', 'energy');
   assert.deepEqual(plain(c.tabOrder()).slice(0, 2), ['rooms', 'energy']);
   c.moveTab('tab-up', 'rooms');

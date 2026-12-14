@@ -100,6 +100,13 @@ Upcoming events from your Home Assistant calendars (Google, CalDAV, local…) fo
 |---|---|---|
 | ![](docs/screenshots/energy.webp) | ![](docs/screenshots/security.webp) | ![](docs/screenshots/bins.webp) |
 
+### Parcels
+From the **[ha-parcel-integrations](https://ha-parcel-integrations.github.io/carriers/)** carriers (PostNL, DHL, DPD, GLS, UPS, Cainiao and more), ideally through **Parcel Aggregator**, which merges them into one list. Aura finds the sensors by itself, in any Home Assistant language. Parcels are grouped by what matters: *Needs attention* (a problem or returning to the sender), *Out for delivery today* with the time window, *Ready for pickup* with the pickup point and *On the way*, plus *Outgoing* and *Recently delivered*. Tap a parcel to open the carrier's tracking page. **Track a parcel** adds one by tracking number for carriers that support it, and × stops tracking (tap twice). An optional *Parcels* card on Home shows how many are on the way and the most urgent one. The tab hides itself when there is nothing to show and no carrier can add a parcel by number.
+
+**Required:** the parcel integrations are not part of Home Assistant or Aura. Install the integration for each carrier you use from **[ha-parcel-integrations](https://ha-parcel-integrations.github.io/carriers/)** (installation is explained there) and, with more than one carrier, **Parcel Aggregator** too, so every parcel appears once. Aura then finds them by itself, without YAML. Without any of these integrations the Parcels tab and card stay hidden.
+
+![Parcels](docs/screenshots/parcels.webp)
+
 ### Formula 1
 From [F1 Sensor](https://github.com/Nicxe/f1_sensor): race countdown, the weekend schedule in your time zone, last race podium, driver and constructor standings, circuit facts with a crisp line drawing of the track, and race weather. During a session there is a **live mode**: track status in the flag colour, laps, positions and race control messages. No-spoiler mode is respected.
 
@@ -205,6 +212,7 @@ views:
 | **Security** | Windows, leaks, CO, motion, cameras and alarm from all areas, plus the batteries of those sensors.; locks, gates and garage doors; household members (`person`). |
 | **Heating** | Heating thermostats (air conditioners excluded), one circuit per room, floor heating separately; the main thermostat is recognised by integration (Nest, Ecobee, Tado…). When HA has no heat source (no boiler or heat pump integration, no boiler-controlling thermostat such as Nest or Ecobee, no gas in `energy_page`, no entity named like a boiler or burner), the tab is built without the boiler card (`system: rooms`) whatever the thermostat model, and is hidden by default, because Climate already shows every thermostat; turn it on in Settings → Tabs in the menu. **Settings → Home type** (Automatic / House with boiler / Flat without boiler) overrides the detection. |
 | **Weather, Calendar, Bins, F1** | When you have a weather entity, a calendar, Waste Collection Schedule (or your own `bins.schedule`) or F1 Sensor. |
+| **Parcels** | Parcel Aggregator, or else the sensors of each carrier from ha-parcel-integrations (PostNL, DHL, DPD, GLS, UPS…). |
 
 > Assign your devices to areas (**Settings → Areas**) and the rooms build themselves.
 
@@ -298,6 +306,7 @@ rooms:
 | `heating_page.hide_tiles` | Tiles to leave out of the Heating tab: any of `modes` (Heating mode), `runtime` (Boiler runtime today), `plan` (Heating plan). Default: all shown. **Settings → Tiles on the Heating tab** hides more tiles per HA account, or shows a tile hidden here again. |
 | `heating_page.boiler_control` | `true` adds an on/off button to the boiler tile when `heating_page.boiler` is a `switch` or `input_boolean` (e.g. a relay that drives the boiler). Two taps: the first one arms, the second one switches. Default: `false` (tile stays read-only). **Settings → Tiles on the Heating tab** does the same per HA account and wins over this. |
 | `bins` | `{calendar, sensor, types, kinds, schedule, today_until}` — Waste Collection Schedule is detected automatically. `kinds`: own name, colour and icon per waste type (also under **Settings → Waste types**), see [`examples/bins-kinds.yaml`](examples/bins-kinds.yaml). `today_until: "12:00"`: from that time on, today's collection is done and the next one is shown (default: all day; also under **Settings → Today's collection**). `calendar` can be one calendar or a list (e.g. one calendar per bin colour); also under **Settings → Bin calendars**. **No integration?** Use `schedule`: a list of bins with `color`, `type`, `start` (first collection) and `every` (days) or `weeks`, or one-off `dates` — see [`examples/bins.yaml`](examples/bins.yaml). |
+| `parcels` | Parcels tab and Home card (ha-parcel-integrations). Found automatically: Parcel Aggregator, otherwise the sensors of all carriers. `parcels: sensor.x` or `{entities: [...]}` picks the sensors yourself; `parcels: false` turns the tab and the card off. |
 | `f1` | Override F1 Sensor entities, e.g. `{led: automation.f1_flags}`. |
 | `calendar` | `{entities, days}` — calendars for the Calendar tab (`entity`, `name`, `color`), default: every `calendar.*` except the bin schedule; `days` 1–60 (default 14); `calendar: false` turns the tab off. |
 | `light_switches` | Switches that control lights but are not recognised automatically (no "light / lamp / LED" in the name, or a lamp on a smart plug), e.g. `[switch.sonoff_1, switch.wall_kitchen]`. They are shown as lights in their area, next to the ones found by name. Each switch must be assigned to an area. With your own `rooms`, add the switch to that room's `lights` instead. |

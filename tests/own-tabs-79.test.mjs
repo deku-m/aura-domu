@@ -32,7 +32,7 @@ const addTab = (c, key, tab, tiles = []) => c.setPrefs(q => { q.own[key] = {...t
 
 test('default: no own tab, tab order and Settings list stay as before', () => {
   const c = card();
-  assert.equal(c.tabOrder().length, 13);
+  assert.equal(c.tabOrder().length, 14);
   assert.ok(!c.tabOrder().some(k => k.startsWith('own')));
   for (const k of ['own1', 'own2', 'own3', 'own4', 'own5']) assert.equal(c.tabVisible(k), false);
   assert.deepEqual(plain(c.ownTabs()), {});
