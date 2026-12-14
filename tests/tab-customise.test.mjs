@@ -926,3 +926,59 @@ test('#211: Dom „Dostosuj”: karta „Kalendarz: miesiąc” na pełną szero
   c.editTabTile('home', 'hide', 'calendar_month');
   assert.doesNotMatch(c.overview(m.rows, m.rooms), /cal-month-card/);
 });
+
+test('#110: Paczki „Dostosuj”: kafelek paczek na własnej zakładce (przesuwanie, ukrywanie) i karta „Paczki” na Domu (pokaż, przesuń, ukryj)', () => {
+  const parcels = [{carrier:'PostNL', barcode:'3SA1', status:'in_transit', url:'https://track.example/3SA1'}, {carrier:'DHL', barcode:'JV1', status:'out_for_delivery'}];
+  const h = makeHass({
+    entities:[
+      {id:'sensor.parcel_aggregator_incoming', state:'2', attrs:{parcels}, platform:'parcel_aggregator', tkey:'incoming'},
+      {id:'sensor.parcel_aggregator_delivered', state:'1', attrs:{parcels:[{carrier:'UPS', barcode:'1Z', status:'delivered'}]}, platform:'parcel_aggregator', tkey:'delivered'},
+      {id:'switch.ogrod_1', name:'Fontanna', state:'off'},
+      {id:'light.salon', name:'Lampa salon', state:'on'},
+    ],
+  });
+  const c = cardWith(h, {});
+  c.queue = () => {};
+  const html = {};
+  c.setHTML = (sel, v) => { html[sel] = v; };
+  c.$ = () => null;
+  c.renderPageScene = () => {};
+  c.setPrefs(q => { q.own.own1 = {name:'Paczki', icon:'parcel', hero:'none', tiles:{add:['switch.ogrod_1', 'sensor.parcel_aggregator_incoming', 'sensor.parcel_aggregator_delivered']}}; });
+
+  // własna zakładka: kafelek paczek ma własną grupę „Paczki”, na całą szerokość, z narzędziami „Dostosuj”
+  c.tabEdit = 'own1';
+  c.renderOwnTab('own1');
+  let out = html['#own1-body'];
+  assert.match(out, /<div class="cards own-editing">[\s\S]*?parcel-tile/);
+  // na całą szerokość: ▲ ▼ przesuwają kafelek (jak termostaty), bez osobnych strzałek wiersza
+  for (const act of ['tab-tile-up', 'tab-tile-down', 'tab-tile-hide']) {
+    assert.match(out, new RegExp(`data-act="${act}" data-tab="own1" data-val="ent:sensor\\.parcel_aggregator_incoming"`));
+  }
+  const keys1 = ['ent:sensor.parcel_aggregator_incoming', 'ent:sensor.parcel_aggregator_delivered'];
+  c.editTabTile('own1', 'down', 'ent:sensor.parcel_aggregator_incoming', keys1);
+  c.renderOwnTab('own1');
+  out = html['#own1-body'];
+  assert.ok(out.indexOf('data-entity="sensor.parcel_aggregator_delivered"') < out.indexOf('data-entity="sensor.parcel_aggregator_incoming"'), 'moved with ▶');
+  c.editTabTile('own1', 'hide', 'ent:sensor.parcel_aggregator_incoming');
+  c.renderOwnTab('own1');
+  assert.doesNotMatch(html['#own1-body'], /data-entity="sensor\.parcel_aggregator_incoming"/);
+  assert.match(html['#own1-body'], /data-entity="sensor\.parcel_aggregator_delivered"/);
+
+  // Dom: karta „Paczki” domyślnie wyłączona, do przywrócenia z ukrytych, potem przesuwana i ukrywana
+  c.tabEdit = 'home';
+  const m = c.getModel();
+  c.overview(m.rows, m.rooms);
+  assert.ok(c.homeHidden.some(x => x.key === 'parcels'));
+  c.editTabTile('home', 'show', 'parcels');
+  let home = c.overview(m.rows, m.rooms);
+  assert.match(home, /data-card="parcels"/);
+  assert.match(home, /data-act="tab-tile-hide" data-tab="home" data-val="parcels"/);
+  const keys = [...home.matchAll(/data-act="tab-tile-up"[^>]*data-val="([^"]+)"/g)].map(x => x[1]);
+  const i = keys.indexOf('parcels');
+  assert.ok(i > 0);
+  c.editTabTile('home', 'up', 'parcels', keys);
+  const moved = [...c.overview(m.rows, m.rooms).matchAll(/data-act="tab-tile-up"[^>]*data-val="([^"]+)"/g)].map(x => x[1]);
+  assert.equal(moved.indexOf('parcels'), i - 1);
+  c.editTabTile('home', 'hide', 'parcels');
+  assert.doesNotMatch(c.overview(m.rows, m.rooms), /data-card="parcels"/);
+});
