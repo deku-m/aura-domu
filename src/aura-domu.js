@@ -361,6 +361,9 @@ button.tile:active,.tile:has(> .room-hit:active){transform:scale(.982)}
 .spark .line{fill:none;stroke:var(--hot);stroke-width:1.6;vector-effect:non-scaling-stroke}
 .price{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500}
 .price i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.co2-bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--good) 70%,transparent),var(--good))}
+.co2-tile .co2-level{margin:8px 0 2px}.co2-tile .co2-attr{margin-top:8px;font-size:11px}
+.co2-chip i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:2px;flex:none}
 .home-bat{width:100%;display:grid;gap:4px;margin-top:2px}
 .home-bat-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:11px;color:var(--muted)}
 .home-bat-row span{color:var(--ink);font-weight:500}
@@ -1588,6 +1591,12 @@ const EN = {
   'Zapis: Twoje konto HA, wszystkie urządzenia.':'Saved in your HA account, on all devices.','Przełączniki':'Switches','Sceny i skrypty':'Scenes and scripts',
   'Ta zakładka jest jeszcze pusta. Dodaj kafelki z dowolnych urządzeń, scen albo czujników z Home Assistant.':'This tab is still empty. Add tiles for any devices, scenes or sensors from Home Assistant.',
   'Pusta zakładka z własną nazwą i ikoną. Kafelki dodasz kołem zębatym na tej zakładce. Zapis: Twoje konto HA. Najwyżej {n}.':'An empty tab with your own name and icon. Add tiles with the gear button on that tab. Saved in your HA account. Up to {n}.',
+  // #126: CO2 sieci (Electricity Maps)
+  'niska emisja':'low carbon','średnia emisja':'medium carbon','wysoka emisja':'high carbon','paliw kopalnych':'fossil fuels','{n}% energii niskoemisyjnej dziś':'{n}% low-carbon energy today',
+  'Niskoemisyjna dziś':'Low-carbon today','Z paliw kopalnych dziś':'From fossil fuels today','Sieć teraz':'Grid now','Paliwa kopalne w sieci':'Fossil fuels on the grid',
+  'Niskoemisyjna energia dziś':'Low-carbon energy today','Emisja CO₂ sieci':'Grid CO₂ intensity','Dane: Electricity Maps':'Data: Electricity Maps','CO₂ sieci':'Grid CO₂',
+  'Czujniki z energy_page.co2':'Sensors from energy_page.co2','Pokaż CO₂ sieci':'Show grid CO₂',
+  'Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.':'Today’s low-carbon share and the grid’s CO₂ intensity right now, on the Energy tab. Set other sensors and thresholds in YAML: energy_page.co2.',
   'Prognoza PV na dziś':'Solar forecast today','Prognoza PV na jutro':'Solar forecast tomorrow','Reszta dnia':'Rest of today','Dotąd z paneli':'From the panels so far','Moc teraz wg prognozy':'Power now (forecast)','Następna godzina':'Next hour','Pojutrze':'Day after tomorrow','{n}% prognozy na dziś':'{n}% of today’s forecast','Czujniki z energy_page.forecast':'Sensors from energy_page.forecast','Z integracji {n}':'From the {n} integration','Prognoza PV':'Solar forecast','Oczekiwana produkcja z paneli na dziś i jutro, na zakładce Energia. Inne czujniki wskażesz w YAML: energy_page.forecast.':'Expected solar production for today and tomorrow, on the Energy tab. Other sensors can be set in YAML: energy_page.forecast.','Pokaż prognozę PV':'Show solar forecast',
   'Duża liczba na kafelku Energia':'Big number on the Energy tile','Np. pobór z sieci zamiast poboru domu. Wykres pod liczbą pokazuje ten sam czujnik.':'For example grid import instead of home use. The chart under the number shows the same sensor.',
   'Piłka nożna to „Soccer”. „Football” to futbol amerykański.':'Football (soccer) is under "Soccer". "Football" is American football.',
@@ -7416,7 +7425,7 @@ class AuraDomu extends HTMLElement {
       case 'security': return Boolean(this.securityConfig()) || Object.keys(this.securityActions()).length > 0;
       case 'persons': return this.personCards().length > 0 || this.petCards().length > 0;
       case 'own1': case 'own2': case 'own3': case 'own4': case 'own5': return Boolean(this.ownTabs()[key]);
-      case 'energy': return Boolean(this.config?.energy_page || this.config?.energy || this.config?.power_entity || this.energySources() || this.pvForecast() || this.evList().length || this.energyExtras().gas.length || this.energyExtras().water.length || this.energyExtras().devices.length);
+      case 'energy': return Boolean(this.config?.energy_page || this.config?.energy || this.config?.power_entity || this.energySources() || this.pvForecast() || this.evList().length || this.energyExtras().gas.length || this.energyExtras().water.length || this.energyExtras().devices.length || this.co2Sensors());
       default: return true;
     }
   }
@@ -9482,6 +9491,107 @@ class AuraDomu extends HTMLElement {
     if (home === undefined && gridIn != null && gridOut !== null && known(src.solar.length,solar) && known(src.battery.length,charge) && known(src.battery.length,discharge)) home = gridIn - (gridOut || 0) + (solar || 0) + (discharge || 0) - (charge || 0);
     return {gridIn,gridOut,solar,charge,discharge,home:home ?? null};
   }
+  // #126: Electricity Maps (integracja co2signal): intensywność CO2 i udział paliw kopalnych w sieci, po translation_key
+  // albo jednostce. `energy_page.co2` wskazuje własne czujniki ({intensity, fossil, low, high, flow}), `false` wyłącza;
+  // przełącznik w Ustawieniach zapisuje energy.co2 = false. all = także wyłączone w Ustawieniach (do kafelka w Ustawieniach)
+  co2Sensors({all = false} = {}) {
+    const e = this.config?.energy_page || this.config?.energy || {}, cfg = e.co2;
+    if (cfg === false || !all && this.prefs().energy?.co2 === false) return null;
+    return this.memo('co2Sensors',()=>{
+      const registry = this._hass?.entities || {}, found = {};
+      for (const row of this.getModel().rows) {
+        if (row.domain !== 'sensor') continue;
+        const entry = registry[row.id];
+        if (entry?.disabled_by) continue;
+        const maps = entry?.platform === 'co2signal' || !entry?.platform && /electricity ?maps|co2 ?signal/i.test(String(row.attrs.attribution || ''));
+        if (!maps) continue;
+        const unit = fold(String(row.attrs.unit_of_measurement || '')).replace(/\s+/g,''), tk = entry?.translation_key;
+        if (!found.intensity && (tk === 'carbon_intensity' || /co2(eq)?\/kwh$/.test(unit))) found.intensity = row.id;
+        else if (!found.fossil && (tk === 'fossil_fuel_percentage' || !tk && unit === '%')) found.fossil = row.id;
+      }
+      const own = isObj(cfg) ? cfg : {}, pick = id => typeof id === 'string' && this.row(id) ? id : null;
+      const out = {intensity:pick(own.intensity) || found.intensity || null,fossil:pick(own.fossil) || found.fossil || null,
+        source:pick(own.intensity) || pick(own.fossil) ? 'yaml' : 'co2signal'};
+      return out.intensity || out.fossil ? out : null;
+    });
+  }
+  // stan sieci teraz: g CO2eq/kWh, % paliw kopalnych i poziom (niski / średni / wysoki). Progi intensywności z
+  // `energy_page.co2.low` / `.high` (domyślnie 200 i 400 g/kWh); bez czujnika intensywności progi 30% i 60% paliw kopalnych
+  co2Now() {
+    const s = this.co2Sensors();
+    if (!s) return null;
+    const num = id => { const r = id && this.row(id), v = Number(r?.state); return r && available(r) && String(r.state).trim() !== '' && Number.isFinite(v) ? v : null; };
+    const e = this.config?.energy_page || this.config?.energy || {}, cfg = isObj(e.co2) ? e.co2 : {};
+    const lim = (v,d) => typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d;
+    const low = lim(cfg.low,200), high = Math.max(low,lim(cfg.high,400));
+    const g = num(s.intensity), f = num(s.fossil);
+    const level = g != null ? (g < low ? 'low' : g < high ? 'mid' : 'high') : f != null ? (f < 30 ? 'low' : f < 60 ? 'mid' : 'high') : null;
+    return {...s,g,f,level};
+  }
+  co2Level(level) { return {low:['var(--good)','niska emisja'],mid:['var(--warn)','średnia emisja'],high:['var(--bad)','wysoka emisja']}[level] || null; }
+  // #126: „Sieć teraz” w nagłówku Energii, z kolorem poziomu emisji jak przy cenie prądu
+  co2Chip() {
+    const now = this.co2Now(), lvl = now && this.co2Level(now.level);
+    if (!lvl) return '';
+    const value = now.g != null ? this.co2Text(now.g) : `${format(Math.round(now.f))}% ${T('paliw kopalnych')}`;
+    return `<span class="state-chip co2-chip" data-level="${now.level}" title="${escapeHTML(T(lvl[1]))}"><i style="background:${lvl[0]};box-shadow:0 0 8px ${lvl[0]}"></i>${escapeHTML(T('Sieć teraz'))} · ${escapeHTML(value)}</span>`;
+  }
+  co2Text(g) { return g == null ? '—' : `${format(Math.round(g))} gCO₂eq/kWh`; }
+  // energia z paliw kopalnych pobrana dziś z sieci: to samo zapytanie, którego używa panel Energia HA
+  // (energy/fossil_energy_consumption: liczniki poboru z sieci × udział paliw kopalnych w każdej godzinie)
+  async loadFossilDay() {
+    const s = this.co2Sensors(), src = this.energySources();
+    const grid = src ? [...new Set(src.grid.flatMap(g=>g.import || []))].filter(Boolean) : [];
+    if (!s?.fossil || !grid.length || !this._hass?.callWS || this.fossilBusy) return;
+    const key = `${this.dayKey(Date.now())}|${s.fossil}|${grid.join(',')}`;
+    if (this.fossilFor === key && Date.now() - this.fossilAt < 5 * 60e3) return;
+    this.fossilBusy = true;
+    let kwh = null;
+    try {
+      const r = await this._hass.callWS({type:'energy/fossil_energy_consumption',start_time:new Date(this.dayStart(0)).toISOString(),end_time:new Date(this.dayStart(1)).toISOString(),
+        energy_statistic_ids:grid,co2_statistic_id:s.fossil,period:'day'});
+      const vals = isObj(r) ? Object.values(r).map(Number).filter(Number.isFinite) : [];
+      kwh = vals.length ? vals.reduce((a,b)=>a + b,0) : null;
+    } catch {}
+    this.fossilDay = kwh; this.fossilFor = key; this.fossilAt = Date.now(); this.fossilBusy = false;
+    this.queue();
+  }
+  // niskoemisyjna energia dziś: zużycie domu (sieć + panele + magazyn, jak w Przepływie) minus energia z paliw kopalnych
+  lowCarbonToday() {
+    const s = this.co2Sensors(), src = this.energySources();
+    if (!s?.fossil || !src?.grid.some(g=>g.import?.length)) return null;
+    void this.loadFossilDay();
+    const day = this.energyToday() || {};
+    const fossil = typeof this.fossilFor === 'string' && this.fossilFor.startsWith(`${this.dayKey(Date.now())}|`) ? this.fossilDay : null;
+    // bez statystyki domu tylko sieć, i to tylko wtedy, gdy nie ma paneli ani magazynu (inaczej udział byłby zaniżony)
+    const total = day.home ?? (!src.solar.length && !src.battery.length ? day.gridIn : null);
+    if (fossil == null || total == null) return {kwh:null,pct:null,fossil};
+    const kwh = Math.max(0,total - fossil);
+    return {kwh,fossil,total,pct:total > 0 ? Math.max(0,Math.min(100,kwh / total * 100)) : null};
+  }
+  co2Tile() {
+    const now = this.co2Now();
+    if (!now) return '';
+    const day = this.lowCarbonToday(), lvl = this.co2Level(now.level), kwh = v => v == null ? '—' : format(Math.round(v * 100) / 100,'kWh');
+    const big = day?.pct != null ? `${format(Math.round(day.pct))}%` : now.g != null ? this.co2Text(now.g) : now.f != null ? `${format(Math.round(now.f))}%` : '—';
+    const bar = day?.pct != null ? `<div class="pv-bar co2-bar" role="img" aria-label="${escapeHTML(T('{n}% energii niskoemisyjnej dziś',{n:Math.round(day.pct)}))}"><i style="width:${day.pct.toFixed(1)}%"></i></div>` : '';
+    const lines = [
+      day && ['Niskoemisyjna dziś',kwh(day.kwh)],
+      day && ['Z paliw kopalnych dziś',kwh(day.fossil)],
+      now.g != null && day?.pct != null && ['Sieć teraz',this.co2Text(now.g)],
+      now.f != null && (day?.pct != null || now.g != null) && ['Paliwa kopalne w sieci',`${format(Math.round(now.f))}%`],
+    ].filter(Boolean);
+    const level = lvl ? `<span class="price co2-level" style="color:${lvl[0]}"><i></i>${escapeHTML(T('Sieć teraz'))} · ${escapeHTML(T(lvl[1]))}</span>` : '';
+    return `<article class="tile co2-tile" data-level="${now.level || ''}"><span class="label">${icon('leaf')}${escapeHTML(T(day?.pct != null ? 'Niskoemisyjna energia dziś' : 'Emisja CO₂ sieci'))}</span><div class="card-body"><span class="big-value">${escapeHTML(big)}</span>${bar}${level}${lines.length ? `<div class="device-rows">${lines.map(([k,v])=>`<div><span>${escapeHTML(T(k))}</span><b>${escapeHTML(v)}</b></div>`).join('')}</div>` : ''}<small class="note-line co2-attr">${escapeHTML(T('Dane: Electricity Maps'))}</small></div></article>`;
+  }
+  // Ustawienia: włącz/wyłącz CO2 sieci (tylko gdy Aura znalazła czujniki, a YAML go nie wyłącza)
+  co2Settings() {
+    const s = this.co2Sensors({all:true});
+    if (!s) return '';
+    const on = this.prefs().energy?.co2 !== false;
+    const from = s.source === 'yaml' ? T('Czujniki z energy_page.co2') : T('Z integracji {n}',{n:'Electricity Maps'});
+    return `<article class="tile wide-tile"><span class="label">${icon('leaf')}${T('CO₂ sieci')}</span><div class="card-body"><p class="note-line">${escapeHTML(T('Udział energii niskoemisyjnej dziś i emisja CO₂ sieci teraz, na zakładce Energia. Inne czujniki i progi wskażesz w YAML: energy_page.co2.'))}</p><div class="card-list"><div class="f1-row${on ? '' : ' done'}">${icon('leaf')}<div><b>${T('Pokaż CO₂ sieci')}</b><small>${escapeHTML(from)}</small></div><button class="toggle" data-act="co2-show" aria-pressed="${on}" aria-label="${escapeHTML(T('Pokaż CO₂ sieci'))}">${icon('power')}</button></div></div></div></article>`;
+  }
   // diagram przepływu: węzły tylko dla posiadanych źródeł, kropki płyną w kierunku energii, szybciej przy większej mocy.
   // Struktura (węzły, kierunki, tempo w progach) jest stała między odświeżeniami — liczby wpisujemy osobno, żeby animacja
   // nie startowała od nowa przy każdej zmianie stanu. Zwraca {html, labels}.
@@ -9500,12 +9610,15 @@ class AuraDomu extends HTMLElement {
     if (src.solar.length) flows.solar = now.solar;
     if (src.battery.length) flows.battery = now.battery;
     if (hasEv) flows.ev = now.ev;
+    // #126: pobór z sieci w kolorze emisji CO2 sieci (zielony / bursztynowy / czerwony); `energy_page.co2.flow: false` wyłącza
+    const co2 = this.co2Now(), ecfg = this.config?.energy_page || this.config?.energy || {};
+    const gridTint = co2?.level && !(isObj(ecfg.co2) && ecfg.co2.flow === false) ? this.co2Level(co2.level)[0] : null;
     const line = key => {
       const w = flows[key], dir = w == null ? null : Math.abs(w) < 5 ? 0 : w > 0 ? 1 : -1;
       if (!dir) return `<path class="ln${dir === null ? ' off' : ''}" d="${seg[key]}"/>`;
-      const d = tempo(w), pts = dir > 0 ? '0;1' : '1;0';
-      const dots = [0,1,2].map(i=>`<circle r="3.3" fill="${C[key]}"><animateMotion dur="${d}s" begin="${(-i * d / 3).toFixed(2)}s" repeatCount="indefinite" keyPoints="${pts}" keyTimes="0;1" calcMode="linear" path="${seg[key]}"/></circle>`).join('');
-      return `<path class="ln" d="${seg[key]}" style="stroke:${C[key]};stroke-opacity:.35"/>${dots}`;
+      const d = tempo(w), pts = dir > 0 ? '0;1' : '1;0', col = key === 'grid' && dir > 0 && gridTint ? gridTint : C[key];
+      const dots = [0,1,2].map(i=>`<circle r="3.3" fill="${col}"><animateMotion dur="${d}s" begin="${(-i * d / 3).toFixed(2)}s" repeatCount="indefinite" keyPoints="${pts}" keyTimes="0;1" calcMode="linear" path="${seg[key]}"/></circle>`).join('');
+      return `<path class="ln" d="${seg[key]}" style="stroke:${col};stroke-opacity:.35"/>${dots}`;
     };
     const glyph = {grid:'pylon',home:'home',solar:'sun',battery:'battery',ev:'car'};
     const node = key => { const [x,y] = pos[key]; return `<circle class="nd" cx="${x}" cy="${y}" r="21"/><g transform="translate(${x - 10.8} ${y - 10.8}) scale(.9)" style="color:${C[key]}"><path class="ic" d="${glyphs[glyph[key]]}"/></g>`; };
@@ -9661,7 +9774,8 @@ class AuraDomu extends HTMLElement {
     const chip = (glyph,title,value) => `<span class="state-chip">${icon(glyph)}${escapeHTML(T(title))} · ${escapeHTML(value)}</span>`;
     const chips = [power != null && electricity != null && chip('bolt','Prąd dziś',electricity),
       (power != null || electricity != null) && gas != null && chip('fire','Gaz dziś',gas),
-      (power != null || electricity != null || gas != null) && water != null && chip('water','Woda dziś',water)].filter(Boolean).join('');
+      (power != null || electricity != null || gas != null) && water != null && chip('water','Woda dziś',water)].filter(Boolean).join('')
+      + this.co2Chip();
     this.setHTML('#energy-hero-copy',`<span class="date" data-electric="${power != null || electricity != null}" data-gas="${gas != null}" data-flow="${Math.round(power) > 0}">${escapeHTML(T(label))}</span>
       <span class="energy-main">${escapeHTML(single ? single[1] : reading)}${single ? `<small>${escapeHTML(single[2])}</small>` : ''}</span>
       <small class="note-line">${escapeHTML(T('Zużycie i koszty z liczników'))}</small>${chips ? `<div class="chips">${chips}</div>` : ''}`);
@@ -9820,6 +9934,7 @@ class AuraDomu extends HTMLElement {
         stats?.min && ['Najniższa cena',withTime(stats.min,stats.minAt)],stats?.max && ['Najwyższa cena',withTime(stats.max,stats.maxAt)],stats?.avg && ['Średnia cena',stats.avg],
         r('cheap_heating') && ['Tanie grzanie',this.stateText(r('cheap_heating'))]],false,stats ? `<small class="note-line price-tile-now">${escapeHTML(T('Teraz'))}</small>` : '')},
       (()=>{ const pv = this.pvForecastTile(); return pv && {key:'eng:pv_forecast',label:T('Prognoza PV'),html:pv}; })(),
+      (()=>{ const co2 = this.co2Tile(); return co2 && {key:'eng:co2',label:T('CO₂ sieci'),html:co2}; })(),
       r('gas_today_kwh') && {key:'eng:gas_kwh',label:T('Gaz dziś'),html:tile('fire','Gaz dziś',val('gas_today_kwh'),[r('gas_today_m3') && ['Objętość',val('gas_today_m3')],r('gas_cost') && ['Koszt',money(r('gas_cost'))],r('gas_rate') && ['Stawka',this.energyRate(r('gas_rate'))?.text ?? '—']],false,'',drawing('gas'))},
       extras.gas.length && {key:'eng:gas_stats',label:T('Gaz dziś'),html:tile('fire','Gaz dziś',gasFromStats,[],false,'',drawing('gas'))},
       waterFromStats && {key:'eng:water_stats',label:T('Woda dziś'),html:tile('water','Woda dziś',waterFromStats.text,[waterFromStats.cost && ['Koszt',waterFromStats.cost]])},
@@ -12914,7 +13029,7 @@ class AuraDomu extends HTMLElement {
       </nav>
       ${section('appearance','Wygląd','sun',appearance)}
       ${section('home','Dom','home',homeSec)}
-      ${section('energy','Energia','bolt',`${energyTile}${this.pvForecastSettings()}`)}
+      ${section('energy','Energia','bolt',`${energyTile}${this.pvForecastSettings()}${this.co2Settings()}`)}
       ${section('heating','Ogrzewanie','fire',heatingSec)}
       ${section('devices','Urządzenia','device',devicesSec)}
       ${section('advanced','Zaawansowane','tune',advancedSec)}
@@ -13767,6 +13882,7 @@ class AuraDomu extends HTMLElement {
     if (act === 'energy-split') { this.energySplit = !this.energySplit; this.queue(); }
     if (act === 'energy-del') { const key = button.dataset.key, eid = button.dataset.id; this.setPrefs(p=>{ const rest = strList(p.energy[key]).filter(x=>x !== eid); if (rest.length) p.energy[key] = rest; else delete p.energy[key]; }); }
     if (act === 'pv-forecast') { this.setPrefs(p=>{ if (p.energy.forecast === false) delete p.energy.forecast; else p.energy.forecast = false; }); }
+    if (act === 'co2-show') { this.setPrefs(p=>{ if (p.energy.co2 === false) delete p.energy.co2; else p.energy.co2 = false; }); }
     if (act === 'energy-flip') { const eid = button.dataset.id; this.setPrefs(p=>{ const now = strList(p.energy.invert), on = now.includes(eid); const next = on ? now.filter(x=>x !== eid) : [...now,eid].slice(-10); if (next.length) p.energy.invert = next; else delete p.energy.invert; }); }
     if (act === 'orb') this.ui.event ? this.showEvent(null) : this.showEvent(this.events[0] || {title:T('Stan domu'),text:this.snapshot.brief,kind:'status'});
     if (act === 'power' && this.snapshot.power) this.showEvent({text:T('Chwilowy pobór mocy domu'),kind:'energy',livePower:true});

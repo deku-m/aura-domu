@@ -165,6 +165,11 @@ for (const [id, v, sensor] of [['okno_kuchnia', 87, 'kuchnia_okno'], ['okno_salo
 // --- energia ---
 sens('sensor.dom_moc', 1240, 'W', 'power', L('Pobór mocy', 'Power draw', 'Pobór prądu'));
 sens('sensor.prad_dzis', 9.8, 'kWh', 'energy', L('Prąd dziś', 'Electricity today'));
+// #126 (demo: ?co2): Electricity Maps, found by its attribution (the demo has no entity registry)
+if (q.has('co2')) {
+  put('sensor.co2_signal_co2_intensity', 182, {unit_of_measurement: 'gCO2eq/kWh', state_class: 'measurement', attribution: 'Data provided by Electricity Maps', friendly_name: 'Electricity Maps CO2 intensity'});
+  put('sensor.co2_signal_fossil_fuel', 38.5, {unit_of_measurement: '%', state_class: 'measurement', attribution: 'Data provided by Electricity Maps', friendly_name: 'Electricity Maps Grid fossil fuel percentage'});
+}
 sens('sensor.gaz_dzis', 18.4, 'kWh', 'energy', L('Gaz dziś', 'Gas today'));
 // ?heat_pump: pompa ciepła (#78) z przykładowymi danymi na zakładce Ogrzewanie
 if (q.has('heat_pump')) {
@@ -340,6 +345,7 @@ hass = {states: {}, entities: {}, devices: {}, areas: {}, user: {name: 'Ania', i
       {type: 'grid', stat_energy_from: 'sensor.prad_dzis', stat_energy_to: 'sensor.oddane_dzis', stat_rate: 'sensor.siec_moc', cost_adjustment_day: 0},
       {type: 'solar', stat_energy_from: 'sensor.pv_dzis', stat_rate: 'sensor.pv_moc'},
       {type: 'battery', stat_energy_from: 'sensor.magazyn_oddane', stat_energy_to: 'sensor.magazyn_przyjete', stat_rate: 'sensor.magazyn_moc', stat_soc: 'sensor.magazyn_soc', capacity: 10}]};
+    if (msg.type === 'energy/fossil_energy_consumption') return {[new Date().toISOString()]: 1.6};
     if (msg.type === 'recorder/statistic_during_period') return {change: {'sensor.prad_dzis': 4.1, 'sensor.oddane_dzis': 3.2, 'sensor.pv_dzis': 11.6, 'sensor.magazyn_oddane': 2.3, 'sensor.magazyn_przyjete': 4.0}[msg.statistic_id] ?? null};
     if (msg.type !== 'history/history_during_period') return {};
     if (msg.entity_ids?.[0] === 'sensor.team_tracker_northfield') return {'sensor.team_tracker_northfield': window.fbHistory};
