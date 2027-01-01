@@ -15,3 +15,11 @@ test('with the bottom menu the voice assistant window stands above the menu and 
   // the top and side menu keep the old place
   assert.match(src, /^\.voice-pop\{position:fixed;left:50%;bottom:calc\(22px \+/m);
 });
+
+test('with the bottom menu a short message ("Saved", "Tap again…") stands above the menu', () => {
+  const src = readFileSync(new URL('../src/aura-domu.js', import.meta.url), 'utf8');
+  const bottom = Number(src.match(/^\.aura\[data-nav=bottom\] \.toast\{bottom:calc\((\d+)px \+ env\(safe-area-inset-bottom,0px\)\)\}$/m)?.[1]);
+  assert.ok(bottom > 76, 'above the menu');
+  // the top and side menu keep the old place
+  assert.match(src, /^\.toast\{position:fixed;bottom:20px;/m);
+});
